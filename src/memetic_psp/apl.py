@@ -205,6 +205,16 @@ class APLBuilder:
     def count(self, key: str) -> int:
         return len(self.observations.get(key, ()))
 
+    @property
+    def n_keys(self) -> int:
+        """How many distinct keys have been observed so far."""
+        return len(self.observations)
+
+    @property
+    def n_observations(self) -> int:
+        """How many residue observations have been accumulated across all keys."""
+        return sum(len(flat) for flat in self.observations.values())
+
     def build(self, min_observations: int = 1) -> dict[str, APL]:
         """Normalise every key with enough observations into an APL."""
         tables: dict[str, APL] = {}

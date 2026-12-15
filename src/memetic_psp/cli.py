@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 from pathlib import Path
 
 from . import __version__
@@ -69,6 +70,74 @@ def cmd_assign(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_run(args: argparse.Namespace) -> int:
+    from .apl_build import decompressed, fetch_structure
+    from .energy.openmm_backend import OpenMMEnergy
+    from .engine import RunConfig
+    from .operators import SearchParams
+    from .run import execute, load_library, native_ca, target_from_structure
+
+    structure_path: Path | None = None
+    if args.structure is not None:
+        structure_path = Path(args.structure)
+        if not structure_path.exists():
+            fetched = fetch_structure(args.structure, args.cache_dir)
+            if fetched is None:
+                print(f"could not obtain {args.structure}", file=sys.stderr)
+                return 1
+            structure_path = decompressed(fetched, args.cache_dir / "unpacked")
+        target = target_from_structure(structure_path, name=args.name)
+    else:
+        if args.sequence is None or args.secondary is None:
+            print("give --structure, or both --sequence and --secondary", file=sys.stderr)
+            return 1
+        from .protein import Target
+
+        target = Target(args.name or "target", args.sequence.upper(), args.secondary.upper())
+
+    library = load_library(args.apl, min_observations=args.min_observations)
+    energy = OpenMMEnergy(
+        target,
+        solvent=args.solvent,
+        cutoff_nm=None if args.no_cutoff else args.cutoff,
+        deterministic=not args.fast,
+    )
+    config = RunConfig(
+        params=SearchParams(
+            temperature=args.temperature,
+            cooling_factor=args.cooling,
+            generations_without_improvement=args.patience,
+        ),
+        n_agents=args.agents,
+        n_pockets=args.pockets,
+        n_supporters=args.supporters,
+        seed=args.seed,
+        max_generations=args.generations,
+        max_seconds=args.seconds,
+        max_evaluations=args.evaluations,
+    )
+
+    output = args.out / f"{target.name}-seed{args.seed}-{int(time.time())}"
+    print(f"{target.name}: {len(target)} residues, {energy.platform_name} platform -> {output}")
+    print(f"  sequence  {target.sequence}")
+    print(f"  structure {target.secondary}")
+
+    result = execute(
+        target,
+        library,
+        energy,
+        config,
+        output,
+        native_ca_trace=native_ca(structure_path) if structure_path else None,
+    )
+    print(
+        f"best {result.best_energy:.2f} {energy.units} after {result.generations} generations, "
+        f"{result.evaluations} evaluations in {result.seconds:.1f}s"
+        + (f", CA-RMSD {result.rmsd_ca:.2f} A" if result.rmsd_ca is not None else "")
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="memetic-psp", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -95,6 +164,31 @@ def build_parser() -> argparse.ArgumentParser:
     inspect.add_argument("path", type=Path)
     inspect.add_argument("--top", type=int, default=20)
     inspect.set_defaults(func=cmd_inspect_apl)
+
+    run = sub.add_parser("run", help="run the memetic algorithm on a target")
+    run.add_argument("--structure", help="a PDB ID or local structure; sets sequence and SS")
+    run.add_argument("--sequence", help="one-letter sequence, if no structure is given")
+    run.add_argument("--secondary", help="per-residue STRIDE/DSSP codes, if no structure")
+    run.add_argument("--name")
+    run.add_argument("--apl", type=Path, default=Path("data/apl/apl.npz"))
+    run.add_argument("--min-observations", type=int, default=50)
+    run.add_argument("--out", type=Path, default=Path("results"))
+    run.add_argument("--cache-dir", type=Path, default=Path("data/raw"))
+    run.add_argument("--solvent", default="vacuum", choices=["vacuum", "gbn2", "obc2"])
+    run.add_argument("--cutoff", type=float, default=0.8, help="nonbonded cutoff in nm")
+    run.add_argument("--no-cutoff", action="store_true")
+    run.add_argument("--fast", action="store_true", help="multi-threaded, not bit-reproducible")
+    run.add_argument("--agents", type=int, default=13)
+    run.add_argument("--pockets", type=int, default=5)
+    run.add_argument("--supporters", type=int, default=3)
+    run.add_argument("--seed", type=int, default=0)
+    run.add_argument("--generations", type=int, default=None)
+    run.add_argument("--seconds", type=float, default=None)
+    run.add_argument("--evaluations", type=int, default=None)
+    run.add_argument("--temperature", type=float, default=2000.0)
+    run.add_argument("--cooling", type=float, default=0.9)
+    run.add_argument("--patience", type=int, default=20)
+    run.set_defaults(func=cmd_run)
 
     assign = sub.add_parser("assign", help="print sequence and secondary structure of a structure")
     assign.add_argument("structure", help="a PDB ID or a local PDB/mmCIF path")

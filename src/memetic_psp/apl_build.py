@@ -116,7 +116,7 @@ def build_from_ids(
         except Exception as exc:
             log.warning("could not process %s: %s", pdb_id, exc)
         if count % 100 == 0:
-            log.info("processed %d entries, %d keys so far", count, len(builder.counts))
+            log.info("processed %d entries, %d keys so far", count, builder.n_keys)
     return builder.build(min_observations=min_observations)
 
 

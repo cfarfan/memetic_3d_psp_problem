@@ -21,7 +21,11 @@ Under active rewrite. The 2015 code is kept for reference only and is not expect
 | Search operators (crossover, local search, mutation) | rewritten, tested |
 | Population, pockets, ternary tree, propagation | rewritten, tested |
 | Generational engine with restarts | rewritten, tested |
-| Energy backends | interface and surrogate only; OpenMM/AMBER next |
+| Energy backends | OpenMM/AMBER (vacuum and implicit solvent), tested |
+| Structure building and torsion driver | rewritten, tested |
+| RMSD and superposition | rewritten, tested |
+| Run harness and CLI | working; see Running below |
+| Experiment sweeps and figures | not yet written |
 | Analysis and experiment harness | not yet ported |
 
 ## Layout
@@ -55,6 +59,29 @@ uv run pytest            # run the tests
 uv run ruff check .      # lint
 uv run ruff format .     # format
 ```
+
+## Running
+
+```bash
+# fetch a non-redundant PDB set and build the APL tables from it
+uv run memetic-psp cull --limit 2000 --out data/cull-list.txt
+uv run memetic-psp -v build-apl --cull-list data/cull-list.txt --out data/apl/apl.npz
+
+# fold a target, taking its sequence and secondary structure from the experimental structure
+uv run memetic-psp -v run --structure 1L2Y --apl data/apl/apl.npz --generations 50
+```
+
+A run writes `generations.jsonl`, `summary.json` and `best.pdb` into a timestamped directory under
+`results/`, and reports CA-RMSD against the native structure when one is available. `--solvent
+gbn2` switches on implicit solvent, `--fast` trades bit-reproducibility for about 1.7x throughput,
+and `--sequence`/`--secondary` replace `--structure` when predicting without a known answer.
+
+### Cost
+
+On one CPU core, an energy evaluation of a 20-residue peptide takes about 1.5 ms, of which OpenMM
+is 0.6 ms. The local search spends roughly 1000 evaluations per agent per generation, so a
+13-agent generation costs about 20 seconds. The thesis ran between 800 and 3800 generations per
+protein, which is why real runs need either many hours or the parallel engine.
 
 ## Building the APL tables
 

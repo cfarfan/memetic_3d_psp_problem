@@ -39,6 +39,17 @@ def test_accumulate_can_skip_context_tables():
     assert context_key("A", "H", "L", "H", "K", "H") not in builder.observations
 
 
+def test_builder_reports_its_progress_counters():
+    # build_from_ids logs these while running; a rename here broke a long build once.
+    builder = APLBuilder()
+    assert (builder.n_keys, builder.n_observations) == (0, 0)
+    builder.add_one(apl_key("A", "H"), -60.0, -45.0)
+    builder.add_one(apl_key("A", "H"), -61.0, -46.0)
+    builder.add_one(apl_key("V", "E"), -120.0, 130.0)
+    assert builder.n_keys == 2
+    assert builder.n_observations == 3
+
+
 def test_min_observations_filters_sparse_keys():
     builder = APLBuilder()
     for _ in range(3):
