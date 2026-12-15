@@ -48,18 +48,19 @@ class WorkerSpec:
     name: str
     tables: dict[str, Any]
     min_observations: int
-    backend: dict[str, Any]
+    backend: str
+    options: dict[str, Any]
 
 
 def _initialize_worker(spec: WorkerSpec) -> None:  # pragma: no cover - runs in a subprocess
     from .apl import APLLibrary
-    from .energy.openmm_backend import OpenMMEnergy
+    from .energy import create
     from .protein import Target
 
     target = Target(name=spec.name, sequence=spec.sequence, secondary=spec.secondary)
     _WORKER["target"] = target
     _WORKER["library"] = APLLibrary(spec.tables, spec.min_observations)
-    _WORKER["energy"] = OpenMMEnergy(target, **spec.backend)
+    _WORKER["energy"] = create(spec.backend, target, **spec.options)
 
 
 def _refine_task(
@@ -164,7 +165,7 @@ class ProcessRefiner:
         self.close()
 
 
-def worker_spec_from(target, library, **backend: Any) -> WorkerSpec:
+def worker_spec_from(target, library, backend: str = "amber", **options: Any) -> WorkerSpec:
     """Build a :class:`WorkerSpec` from a target, its APL library and the backend settings.
 
     The library is reduced to the tables this target can reach before it is handed over.
@@ -177,4 +178,5 @@ def worker_spec_from(target, library, **backend: Any) -> WorkerSpec:
         tables=reachable.tables,
         min_observations=library.min_observations,
         backend=backend,
+        options=options,
     )

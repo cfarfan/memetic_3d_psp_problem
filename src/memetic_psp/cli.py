@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 
 from . import __version__
+from .energy import available as backend_names
+from .energy.base import supports_gradient
 
 
 def cmd_cull(args: argparse.Namespace) -> int:
@@ -72,7 +74,7 @@ def cmd_assign(args: argparse.Namespace) -> int:
 
 def cmd_run(args: argparse.Namespace) -> int:
     from .apl_build import decompressed, fetch_structure
-    from .energy.openmm_backend import OpenMMEnergy
+    from .energy import create as create_energy
     from .engine import RunConfig
     from .operators import SearchParams
     from .run import execute, load_library, native_ca, target_from_structure
@@ -95,16 +97,31 @@ def cmd_run(args: argparse.Namespace) -> int:
 
         target = Target(args.name or "target", args.sequence.upper(), args.secondary.upper())
 
+    options: dict[str, object] = {}
+    if args.energy == "amber":
+        options = {
+            "solvent": args.solvent,
+            "cutoff_nm": None if args.no_cutoff else args.cutoff,
+            "deterministic": not args.fast,
+        }
+    try:
+        energy = create_energy(args.energy, target, **options)
+    except (ImportError, ValueError) as exc:
+        # A missing optional dependency or a misspelled backend name is the user's problem to
+        # fix, not a bug to show a traceback for.
+        print(exc, file=sys.stderr)
+        return 1
+    if args.refinement == "gradient" and not supports_gradient(energy):
+        print(
+            f"the {args.energy} backend provides no gradient; use --refinement annealing",
+            file=sys.stderr,
+        )
+        return 1
+
     # The run only ever consults the tables this target can reach; holding the rest would cost a
     # few hundred megabytes here and again in every worker.
     library = load_library(args.apl, min_observations=args.min_observations).subset(
         target.sequence, target.secondary
-    )
-    energy = OpenMMEnergy(
-        target,
-        solvent=args.solvent,
-        cutoff_nm=None if args.no_cutoff else args.cutoff,
-        deterministic=not args.fast,
     )
     config = RunConfig(
         params=SearchParams(
@@ -130,18 +147,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         from .refiners import ProcessRefiner, worker_spec_from
 
         refiner = ProcessRefiner(
-            worker_spec_from(
-                target,
-                library,
-                solvent=args.solvent,
-                cutoff_nm=None if args.no_cutoff else args.cutoff,
-                deterministic=not args.fast,
-            ),
+            worker_spec_from(target, library, backend=args.energy, **options),
             workers=args.workers,
         )
 
     output = args.out / f"{target.name}-seed{args.seed}-{int(time.time())}"
-    print(f"{target.name}: {len(target)} residues, {energy.platform_name} platform -> {output}")
+    platform = getattr(energy, "platform_name", None)
+    where = f", {platform} platform" if platform else ""
+    print(f"{target.name}: {len(target)} residues, {args.energy}{where} -> {output}")
     print(f"  sequence  {target.sequence}")
     print(f"  structure {target.secondary}")
 
@@ -296,6 +309,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.85,
         help="per-generation decay of the jump radius; the thesis used 0.85",
+    )
+    run.add_argument(
+        "--energy",
+        default="amber",
+        choices=sorted(backend_names()),
+        help="which scoring backend to use",
     )
     run.add_argument(
         "--refinement",

@@ -14,7 +14,7 @@ import numpy as np
 
 from .apl import APLLibrary
 from .conformation import BACKBONE, CHI1, PHI, PSI, Conformation, wrap180
-from .energy.base import EnergyFunction, evaluate
+from .energy.base import EnergyFunction, SupportsGradient, evaluate, require
 from .protein import Target
 
 
@@ -219,8 +219,7 @@ def gradient_local_search(
     """
     from scipy.optimize import minimize
 
-    if not hasattr(energy, "energy_and_gradient"):
-        raise TypeError(f"{type(energy).__name__} provides no gradient; use local_search")
+    require(energy, SupportsGradient, "gradient refinement (--refinement gradient)")
 
     for index in range(len(conformation)):
         if rng.random() > params.local_search_prob:

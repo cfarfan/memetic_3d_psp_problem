@@ -109,8 +109,11 @@ def build_decoys(
     """Sample conformations, optionally relax them, and record each one's distance from native.
 
     The native conformation is included as the last entry, expressed the same way as every decoy -
-    its own torsions on ideal geometry - so that a scorer is not asked to compare structures built
-    by different means.
+    its own torsions on ideal geometry - and given the same preparation. That matters more than it
+    sounds: an unminimised native judged against minimised decoys is being scored on a treatment
+    the others did not receive, and will rank near the bottom whatever the scorer thinks of its
+    fold. Relaxing it moves it slightly off the experimental torsions, so its recorded distance is
+    measured after the relaxation rather than assumed to be the floor.
     """
     from .analysis import ca_rmsd_to_native
     from .operators import SearchParams, gradient_local_search, initial_conformation
@@ -129,8 +132,11 @@ def build_decoys(
         if (index + 1) % 50 == 0:
             log.info("%d/%d decoys", index + 1, samples)
 
-    angles.append(native.angles.copy())
-    distances.append(ca_rmsd_to_native(energy.topology, energy.coordinates(native), native_ca))
+    prepared = native.copy()
+    if minimise:
+        gradient_local_search(prepared, library, target, energy, rng, params, 0.0)
+    angles.append(prepared.angles.copy())
+    distances.append(ca_rmsd_to_native(energy.topology, energy.coordinates(prepared), native_ca))
     return DecoySet(
         target=target,
         angles=np.array(angles),

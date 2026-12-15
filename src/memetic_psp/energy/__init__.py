@@ -13,7 +13,32 @@ Backends:
 
 from __future__ import annotations
 
-from .base import EnergyFunction, EnergyReport
+from .base import (
+    EnergyFunction,
+    EnergyReport,
+    SupportsGradient,
+    SupportsRelaxation,
+    SupportsStructure,
+    describe,
+    supports_gradient,
+    supports_relaxation,
+    supports_structure,
+)
 from .mock import MockEnergy
+from .registry import available, create, register
 
-__all__ = ["EnergyFunction", "EnergyReport", "MockEnergy"]
+__all__ = [
+    "EnergyFunction",
+    "EnergyReport",
+    "MockEnergy",
+    "SupportsGradient",
+    "SupportsRelaxation",
+    "SupportsStructure",
+    "available",
+    "create",
+    "describe",
+    "register",
+    "supports_gradient",
+    "supports_relaxation",
+    "supports_structure",
+]

@@ -165,8 +165,9 @@ def test_gradient_refinement_needs_a_gradient(library, target, rng):
     pytest.importorskip("scipy", reason="needs the openmm extra")
     energy = MockEnergy(Conformation.empty(len(target)))
     conformation = initial_conformation(library, target, rng, energy)
-    # The surrogate has no forces; saying so beats descending a gradient that does not exist.
-    with pytest.raises(TypeError, match="no gradient"):
+    # The surrogate has no forces. The refusal should name the backend and the capability, so
+    # the reader learns which flag to drop rather than meeting an AttributeError.
+    with pytest.raises(TypeError, match="MockEnergy does not support SupportsGradient"):
         gradient_local_search(
             conformation, library, target, energy, rng, SearchParams(), jump_radius=1.0
         )

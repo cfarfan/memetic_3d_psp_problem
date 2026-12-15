@@ -15,6 +15,12 @@ import numpy as np
 from .apl import APLLibrary
 from .apl_build import load as load_apl
 from .conformation import Conformation
+from .energy.base import (
+    describe,
+    supports_gradient,
+    supports_relaxation,
+    supports_structure,
+)
 from .engine import GenerationRecord, MemeticSearch, RunConfig
 from .operators import SearchParams
 from .protein import Target
@@ -136,7 +142,7 @@ def execute(
 
     elapsed = time.monotonic() - started
     rmsd_value: float | None = None
-    if best is not None and hasattr(energy, "write_pdb"):
+    if best is not None and supports_structure(energy):
         energy.write_pdb(best, str(output_dir / "best.pdb"))
         if native_ca_trace is not None:
             rmsd_value = ca_rmsd_to_native(
@@ -145,7 +151,7 @@ def execute(
 
     reference: dict[str, Any] | None = None
     best_relaxed: float | None = None
-    if best is not None and hasattr(energy, "relax_side_chains"):
+    if best is not None and supports_relaxation(energy):
         # Like for like: the search's own best, with the same side-chain noise taken out.
         best_relaxed, _ = energy.relax_side_chains(best)
         if native_structure is not None and native_ca_trace is not None:
@@ -202,14 +208,10 @@ def _write_summary(
             "max_evaluations": config.max_evaluations,
             "params": asdict(config.params),
         },
-        "energy_backend": {
-            "class": type(energy).__name__,
-            "solvent": getattr(energy, "solvent", None),
-            "force_field": getattr(energy, "force_field_name", None),
-            "cutoff_nm": getattr(energy, "cutoff_nm", None),
-            "deterministic": getattr(energy, "deterministic", None),
-            "platform": getattr(energy, "platform_name", None),
-            "constrained_torsions": getattr(energy, "constrained_torsions", None),
+        "energy_backend": describe(energy)
+        | {
+            "supports_gradient": supports_gradient(energy),
+            "supports_relaxation": supports_relaxation(energy),
         },
         "environment": {
             "python": platform.python_version(),
