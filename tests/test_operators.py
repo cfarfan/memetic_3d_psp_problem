@@ -46,8 +46,9 @@ def test_initialization_is_reproducible_and_seed_dependent(library, target):
     first = initial_conformation(library, target, np.random.default_rng(1))
     again = initial_conformation(library, target, np.random.default_rng(1))
     other = initial_conformation(library, target, np.random.default_rng(2))
-    assert np.array_equal(first.angles, again.angles)
-    assert not np.array_equal(first.angles, other.angles)
+    # equal_nan, because unset torsions (the side chains here) are NaN by design.
+    assert np.array_equal(first.angles, again.angles, equal_nan=True)
+    assert not np.array_equal(first.angles, other.angles, equal_nan=True)
 
 
 def test_crossover_takes_whole_residues_from_one_parent_or_the_other(rng):

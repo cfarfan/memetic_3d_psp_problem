@@ -50,6 +50,7 @@ class OpenMMEnergy:
         cutoff_nm: float | None = 0.8,
         platform: str | None = None,
         energy_ceiling: float | None = 1e6,
+        deterministic: bool = True,
     ) -> None:
         import openmm
         from openmm import app, unit
@@ -89,11 +90,18 @@ class OpenMMEnergy:
         # A zero-step integrator: the context is only ever used to evaluate the potential.
         integrator = openmm.VerletIntegrator(0.001 * unit.picoseconds)
         chosen = openmm.Platform.getPlatformByName(platform) if platform else None
+        if chosen is None and deterministic:
+            chosen = openmm.Platform.getPlatformByName("CPU")
+        # The CPU platform sums forces across threads in a non-deterministic order, so two
+        # evaluations of identical coordinates can differ in the last few digits. One thread makes
+        # the sum reproducible, which a seeded run needs to be repeatable.
+        properties = {"Threads": "1"} if deterministic and chosen.getName() == "CPU" else {}
         self.context = (
-            openmm.Context(self.system, integrator, chosen)
-            if chosen
+            openmm.Context(self.system, integrator, chosen, properties)
+            if chosen is not None
             else openmm.Context(self.system, integrator)
         )
+        self.deterministic = deterministic
         self.platform_name = self.context.getPlatform().getName()
         self._report.metadata["n_atoms"] = float(self.topology.getNumAtoms())
 

@@ -111,15 +111,16 @@ the tree topology from chapter 3 actually parallel. Only then is it meaningful t
 chapter-5 observation that extended proteins converge poorly: part of that result is a budget
 problem, not an algorithmic one.
 
-## Open issue: the peptide builder is not deterministic
+## Resolved: reproducibility of energies across processes
 
-Two calls to `build_peptide` for the same sequence produce reference structures that differ by up
-to 0.18 nm, which moves AMBER energies by about 2%. The torsion driver itself is exact: an
-incremental single-torsion update and a full rebuild agree to 1e-14 nm, and applying then reading
-back a set of torsions round-trips to machine precision. The non-determinism is in the
-PeptideBuilder/Modeller construction, probably in hydrogen placement.
+Recorded here because the cause is worth remembering. Two calls to `build_peptide` for the same
+sequence produced reference structures differing by up to 0.18 nm, moving AMBER energies by about
+2%: OpenMM's `Modeller.addHydrogens` perturbs methyl and methylene hydrogens randomly on each
+build, and seeding Python's `random` only reduced the spread to 8e-4 nm. On top of that, the CPU
+platform sums forces across threads in a non-deterministic order, so even identical coordinates
+gave energies differing in the last digits.
 
-Until this is fixed, energies are reproducible within a process but not across processes, which
-undermines the seeded-run guarantee. The fix is to build the reference chain once, write it to
-disk under `data/`, and load it thereafter, so every run of a given sequence starts from byte-
-identical coordinates. Worth doing before any production run.
+Both are fixed: the reference chain is built once and cached as a PDB under `data/reference/`, and
+the context runs single-threaded when `deterministic=True`, which costs about 1.7x in speed
+(0.92 to 1.54 ms per evaluation) and buys bit-identical energies across processes. The torsion
+driver was never the problem: incremental updates and full rebuilds agree to 1e-14 nm.

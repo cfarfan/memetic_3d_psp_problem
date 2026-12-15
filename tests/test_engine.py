@@ -73,9 +73,9 @@ def test_runs_are_reproducible_for_a_given_seed(library, target):
     c = third.run()
 
     assert a is not None and b is not None and c is not None
-    assert np.array_equal(a.angles, b.angles)
+    assert np.array_equal(a.angles, b.angles, equal_nan=True)
     assert a.require_energy() == b.require_energy()
-    assert not np.array_equal(a.angles, c.angles)
+    assert not np.array_equal(a.angles, c.angles, equal_nan=True)
 
 
 def test_generation_records_track_the_run(library, target):

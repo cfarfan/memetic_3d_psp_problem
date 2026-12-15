@@ -15,8 +15,10 @@ travel as a rigid body, so the torsions can be applied in any order.
 
 from __future__ import annotations
 
+import hashlib
 import io
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -74,11 +76,54 @@ CHI_ATOMS: dict[str, list[tuple[str, str, str, str]]] = {
 }
 
 
-def build_peptide(sequence: str, add_hydrogens: bool = True) -> tuple[Topology, np.ndarray]:
+DEFAULT_REFERENCE_DIR = Path("data/reference")
+
+
+def reference_path(sequence: str, cache_dir: Path | str = DEFAULT_REFERENCE_DIR) -> Path:
+    """Where the built reference chain for ``sequence`` is cached."""
+    digest = hashlib.sha256(sequence.encode()).hexdigest()[:12]
+    return Path(cache_dir) / f"{len(sequence)}aa-{digest}.pdb"
+
+
+def build_peptide(
+    sequence: str,
+    add_hydrogens: bool = True,
+    cache_dir: Path | str | None = DEFAULT_REFERENCE_DIR,
+) -> tuple[Topology, np.ndarray]:
     """Build an extended chain for ``sequence`` and return its topology and coordinates.
 
     Coordinates are returned in nanometres, the unit OpenMM works in.
+
+    The result is cached to disk, and this matters for more than speed: OpenMM's
+    ``Modeller.addHydrogens`` perturbs methylene and methyl hydrogens randomly, so two builds of
+    the same sequence differ by up to 0.18 nm and their energies by about 2%. Loading one stored
+    structure gives every run of a sequence byte-identical coordinates, which is what makes a
+    seeded run reproducible across processes. Pass ``cache_dir=None`` to build without caching.
     """
+    from openmm.app import PDBFile
+
+    cached = reference_path(sequence, cache_dir) if cache_dir is not None else None
+    if cached is not None and cached.is_file():
+        pdb = PDBFile(str(cached))
+        return pdb.topology, np.array(
+            [[v.x, v.y, v.z] for v in pdb.positions.value_in_unit(_nanometer())], dtype=float
+        )
+
+    topology, positions = _build_peptide_uncached(sequence, add_hydrogens)
+    if cached is not None:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        with cached.open("w") as handle:
+            PDBFile.writeFile(topology, positions * _nanometer(), handle)
+        # Reload so that callers see exactly what later runs will load, rather than coordinates
+        # at a precision the stored file cannot hold.
+        return build_peptide(sequence, add_hydrogens, cache_dir)
+    return topology, positions
+
+
+def _build_peptide_uncached(
+    sequence: str, add_hydrogens: bool = True
+) -> tuple[Topology, np.ndarray]:
+    """Construct the chain from scratch. See :func:`build_peptide` for the caching wrapper."""
     import PeptideBuilder
     from Bio.PDB import PDBIO
     from openmm.app import ForceField, Modeller, PDBFile
