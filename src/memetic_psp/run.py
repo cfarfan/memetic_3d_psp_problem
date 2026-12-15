@@ -22,6 +22,7 @@ from .energy.base import (
     supports_structure,
 )
 from .engine import GenerationRecord, MemeticSearch, RunConfig
+from .events import EventStream, agent_snapshot, finite
 from .operators import SearchParams
 from .protein import Target
 
@@ -124,11 +125,35 @@ def execute(
 
     log_path = output_dir / "generations.jsonl"
     started = time.monotonic()
+    # generations.jsonl stays as it is, because the plotting code reads it. events.jsonl is the
+    # richer stream a live viewer needs: a header, per-agent state, and an end marker.
+    events = EventStream(output_dir / "events.jsonl")
+    events.emit(
+        "run",
+        target=target.name,
+        sequence=target.sequence,
+        secondary=target.secondary,
+        residues=len(target),
+        agents=len(search.population.agents),
+        seed=config.seed,
+        backend=describe(energy),
+        units=getattr(energy, "units", "unknown"),
+        refinement=config.params.refinement,
+        workers=getattr(refiner, "n_workers", 1) if refiner is not None else 1,
+        max_generations=config.max_generations,
+        max_seconds=config.max_seconds,
+        max_evaluations=config.max_evaluations,
+    )
     with log_path.open("w") as handle:
 
         def record(entry: GenerationRecord) -> None:
             handle.write(json.dumps(asdict(entry)) + "\n")
             handle.flush()
+            events.emit(
+                "generation",
+                **{key: finite(value) for key, value in asdict(entry).items()},
+                agents=agent_snapshot(search.population),
+            )
             log.info(
                 "gen %4d  best %12.2f  pockets %10.2f  radius %6.1f  evals %9d",
                 entry.generation,
@@ -169,6 +194,18 @@ def execute(
         best_relaxed_energy=best_relaxed,
         reference=reference,
     )
+    events.emit(
+        "finish",
+        best_energy=finite(result.best_energy),
+        best_relaxed_energy=finite(best_relaxed),
+        generations=result.generations,
+        evaluations=result.evaluations,
+        restarts=result.restarts,
+        seconds=round(elapsed, 3),
+        rmsd_ca=finite(rmsd_value),
+        output_dir=str(output_dir),
+    )
+    events.close()
     _write_summary(result, target, config, energy, output_dir)
     return result
 

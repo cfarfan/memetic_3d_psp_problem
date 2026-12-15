@@ -239,3 +239,29 @@ The angle-probability-list approach follows Dorn and collaborators; the ternary-
 population follows Buriol and collaborators. Both are cited in the thesis. This repository
 reimplements those published methods and carries no code or data from either group: the APL
 tables are regenerated from the Protein Data Bank by the pipeline in `src/memetic_psp/apl_build.py`.
+
+## Watching a run
+
+A run prints a line per generation and otherwise says nothing for minutes or hours. It also
+writes `events.jsonl` into its output directory: one JSON object per line, flushed as it goes,
+with a header, a record per generation including every agent's state, and an end marker.
+
+`tui/` is a terminal viewer for that stream, written in Rust with ratatui:
+
+```sh
+cd tui && cargo build --release
+./tui/target/release/psp-watch                       # the newest run under ./results
+./tui/target/release/psp-watch results/1L2Y-seed7-*  # a particular one
+```
+
+It shows the target, progress against whichever budget the run was given, evaluations per second,
+a log-scaled chart of the best energy, and a table of the agents with their leader in the ternary
+tree. `q` quits, `p` pauses the tail.
+
+The viewer only ever reads the file, so it cannot slow or break a search, and it can be started,
+stopped and restarted freely - including against a finished run to replay what happened. The
+chart plots log10 of each energy's distance above the lowest seen, because a run that starts at
+1e13 and ends at a few hundred shows nothing at all on a linear axis.
+
+The Rust toolchain is pinned in `mise.toml`; `mise install` sets it up. Nothing in the Python
+package needs it, and the stream is plain JSON Lines, so any other viewer can read it instead.

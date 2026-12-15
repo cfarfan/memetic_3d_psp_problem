@@ -64,3 +64,6 @@ thesis/images/ter-struct.jpg
 thesis/images/vanderwaal.jpg
 data/reference/
 data/decoys/
+
+# Rust build output for the run viewer
+tui/target/
