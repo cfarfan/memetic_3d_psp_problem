@@ -165,8 +165,17 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_plot(args: argparse.Namespace) -> int:
+    import json
+
     from .apl_build import load as load_tables
-    from .plots import convergence, generations_table, ramachandran, read_generations
+    from .plots import (
+        compare,
+        comparison_table,
+        convergence,
+        generations_table,
+        ramachandran,
+        read_generations,
+    )
 
     args.out.mkdir(parents=True, exist_ok=True)
     made = []
@@ -185,6 +194,30 @@ def cmd_plot(args: argparse.Namespace) -> int:
         table = args.out / "convergence.csv"
         table.write_text(generations_table(records) + "\n")
         made.append(table)
+    if args.compare is not None:
+        runs, summaries = [], []
+        for directory in sorted(d for d in args.compare.iterdir() if d.is_dir()):
+            log = directory / "generations.jsonl"
+            if not log.exists():
+                continue
+            summary_path = directory / "summary.json"
+            label = directory.name.split("-seed")[0]
+            if summary_path.exists():
+                summary = json.loads(summary_path.read_text())
+                summaries.append(summary)
+                label = f"f={summary['config']['params']['jump_factor']}"
+            runs.append((label, read_generations(log)))
+        if runs:
+            for dark in (False, True):
+                suffix = "-dark" if dark else ""
+                made.append(
+                    compare(runs, args.out / f"compare{suffix}.png", dark=dark, note=args.note)
+                )
+        if summaries:
+            table = args.out / "compare.csv"
+            table.write_text(comparison_table(summaries) + "\n")
+            made.append(table)
+
     if args.apl is not None:
         tables = load_tables(args.apl)
         for key in args.keys:
@@ -269,6 +302,7 @@ def build_parser() -> argparse.ArgumentParser:
     plot.add_argument("--keys", nargs="*", default=["1:AH", "1:GC", "1:PC"])
     plot.add_argument("--out", type=Path, default=Path("figures"))
     plot.add_argument("--note", help="caveat printed on the figure, e.g. a truncated run")
+    plot.add_argument("--compare", type=Path, help="a directory of run directories to overlay")
     plot.set_defaults(func=cmd_plot)
 
     assign = sub.add_parser("assign", help="print sequence and secondary structure of a structure")

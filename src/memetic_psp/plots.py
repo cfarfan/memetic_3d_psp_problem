@@ -21,14 +21,15 @@ SEQUENTIAL = [
     "#519ced", "#338ced", "#257de0", "#2370cd", "#1b64be",
     "#1757ac", "#0f4a96", "#0e3d7e",
 ]  # fmt: skip
+# Fixed order, never cycled: a series keeps its hue whichever other series are present.
 LIGHT = {
-    "series": ("#257de0", "#f47230"),
+    "series": ("#257de0", "#f47230", "#00b894"),
     "surface": "#ffffff",
     "text": "#191919",
     "muted": "#666666",
 }
 DARK = {
-    "series": ("#338ced", "#e76624"),
+    "series": ("#338ced", "#e76624", "#00a888"),
     "surface": "#191919",
     "text": "#efefef",
     "muted": "#9c9c9c",
@@ -154,7 +155,7 @@ def convergence(
 
     figure, ax = plt.subplots(figsize=(4.2, 3.0), dpi=300)
     figure.patch.set_facecolor(theme["surface"])
-    blue, orange = theme["series"]
+    blue, orange = theme["series"][:2]
     # Both series are energies in the same units, so they share one axis.
     ax.plot(generations, pockets, color=orange, linewidth=2.0, solid_capstyle="round")
     ax.plot(generations, best, color=blue, linewidth=2.0, solid_capstyle="round")
@@ -184,6 +185,78 @@ def convergence(
     figure.savefig(out, facecolor=theme["surface"])
     plt.close(figure)
     return out
+
+
+def compare(
+    runs: list[tuple[str, list[dict[str, Any]]]],
+    out: Path,
+    dark: bool = False,
+    note: str | None = None,
+    x: str = "evaluations",
+) -> Path:
+    """Overlay the best-energy curves of several runs against a common budget axis.
+
+    Runs are compared against evaluations rather than generations by default: a schedule that
+    changes how much work a generation does would otherwise be compared against a moving ruler.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    if len(runs) > len(LIGHT["series"]):
+        raise ValueError(f"only {len(LIGHT['series'])} series hues are defined, never cycled")
+
+    theme = _theme(dark)
+    figure, ax = plt.subplots(figsize=(4.4, 3.0), dpi=300)
+    figure.patch.set_facecolor(theme["surface"])
+
+    for (label, records), colour in zip(runs, theme["series"], strict=False):
+        horizontal = [r[x] for r in records]
+        best = [r["best_energy"] for r in records]
+        ax.plot(horizontal, best, color=colour, linewidth=2.0, solid_capstyle="round")
+        ax.annotate(
+            label,
+            xy=(horizontal[-1], best[-1]),
+            xytext=(4, 0),
+            textcoords="offset points",
+            fontsize=8,
+            color=theme["text"],
+            va="center",
+        )
+
+    ax.set_yscale("symlog", linthresh=10)
+    _style(ax, theme)
+    ax.grid(axis="y", color=theme["muted"], alpha=0.2, linewidth=0.6)
+    ax.set_axisbelow(True)
+    ax.set_xlabel(x.replace("_", " "), fontsize=9)
+    ax.set_ylabel("best energy (kcal/mol)", fontsize=9)
+    ax.set_title("Best energy against a fixed budget", fontsize=10, color=theme["text"], pad=6)
+    ax.margins(x=0.22)
+    caveat = "symmetric log scale on energy"
+    if note:
+        caveat = f"{caveat}; {note}"
+    figure.text(0.01, 0.01, caveat, fontsize=6, color=theme["muted"])
+    figure.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(out, facecolor=theme["surface"])
+    plt.close(figure)
+    return out
+
+
+def comparison_table(summaries: list[dict[str, Any]]) -> str:
+    """One row per run: what was varied, and what came of it."""
+    lines = ["run,jump_factor,best_energy_kcal_mol,ca_rmsd_angstrom,generations,evaluations"]
+    for summary in summaries:
+        result, config = summary["result"], summary["config"]
+        rmsd = result.get("rmsd_ca_angstrom")
+        lines.append(
+            f"{summary['target']['name']},{config['params']['jump_factor']},"
+            f"{result['best_energy']:.2f},"
+            f"{'' if rmsd is None else f'{rmsd:.2f}'},"
+            f"{result['generations']},{result['evaluations']}"
+        )
+    return "\n".join(lines)
 
 
 def generations_table(records: list[dict[str, Any]], every: int = 25) -> str:

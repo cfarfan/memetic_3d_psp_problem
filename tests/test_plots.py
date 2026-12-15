@@ -12,6 +12,8 @@ from memetic_psp.plots import (
     DARK,
     LIGHT,
     SEQUENTIAL,
+    compare,
+    comparison_table,
     convergence,
     generations_table,
     ramachandran,
@@ -82,3 +84,35 @@ def test_generations_are_read_back_from_a_log(tmp_path):
     path = tmp_path / "generations.jsonl"
     path.write_text("\n".join(json.dumps(r) for r in some_records()) + "\n")
     assert len(read_generations(path)) == 30
+
+
+def test_a_comparison_overlays_several_runs(tmp_path):
+    runs = [(f"f={f}", some_records()) for f in (0.22, 0.85, 0.92)]
+    out = compare(runs, tmp_path / "compare.png")
+    assert out.exists() and out.stat().st_size > 1000
+
+
+def test_a_comparison_refuses_to_cycle_hues(tmp_path):
+    # A ninth series must not become a generated colour; here the limit is three.
+    runs = [(f"f={i}", some_records()) for i in range(len(LIGHT["series"]) + 1)]
+    with pytest.raises(ValueError, match="never cycled"):
+        compare(runs, tmp_path / "too-many.png")
+
+
+def test_the_comparison_table_names_what_was_varied():
+    summaries = [
+        {
+            "target": {"name": "1L2Y"},
+            "result": {
+                "best_energy": -120.5,
+                "rmsd_ca_angstrom": 3.4,
+                "generations": 57,
+                "evaluations": 2_500_000,
+            },
+            "config": {"params": {"jump_factor": 0.85}},
+        }
+    ]
+    table = comparison_table(summaries)
+    assert "jump_factor" in table.splitlines()[0]
+    assert "0.85" in table.splitlines()[1]
+    assert "3.40" in table.splitlines()[1]
