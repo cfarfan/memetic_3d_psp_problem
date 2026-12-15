@@ -5,7 +5,9 @@ de una proteína*, Universidad de Santiago de Chile, 2015.
 
 - Author: Camilo Javier Farfán Pérez
 - Advisor: Mario Inostroza-Ponta, PhD (Universidad de Santiago de Chile)
-- Co-advisor: Dr. Marcio Dorn (Universidade Federal do Rio Grande do Sul)
+- Co-advisor: Dr. Márcio Dorn (Universidade Federal do Rio Grande do Sul)
+- Funding: FONDECYT Iniciación 11121288 (CONICYT-Chile), the project led by Inostroza-Ponta and
+  Dorn, of which this thesis forms part
 
 Build with `pdflatex tesis-pregrado.tex` (then `bibtex`, then `pdflatex` twice for references).
 

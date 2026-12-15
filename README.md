@@ -170,8 +170,8 @@ Not covered by that licence:
   tables are rebuilt locally from entries downloaded at build time.
 
 One caveat worth settling before relying on the licence: the thesis was carried out at the
-Universidad de Santiago de Chile with FONDECYT support, and institutional rules may bear on who
-holds rights over software produced in that context. Chilean copyright law (Ley 17.336) vests
+Universidad de Santiago de Chile under FONDECYT Iniciación 11121288 (CONICYT-Chile), and
+institutional rules may bear on who holds rights over software produced in that context. Chilean copyright law (Ley 17.336) vests
 copyright in the author, and students are not employees, but USACH's Reglamento de Propiedad
 Intelectual and the grant's own terms should be checked, and the project's principal investigator
 asked to confirm, before treating the licence over `legacy/` as settled. The rewrite in `src/` was
@@ -180,7 +180,13 @@ written from the published method and is unambiguously the author's own.
 ## Acknowledgements
 
 Thesis carried out at the Departamento de Ingeniería Informática, Universidad de Santiago de Chile,
-advised by Mario Inostroza-Ponta and co-advised by Marcio Dorn (UFRGS), with FONDECYT support.
+advised by Mario Inostroza-Ponta and co-advised by Márcio Dorn (Institute of Informatics, UFRGS),
+who led the research this work forms part of, under FONDECYT Iniciación 11121288 (CONICYT-Chile).
+
+The method was published as L. de Lima Corrêa, B. Borguesan, C. Farfán, M. Inostroza-Ponta and
+M. Dorn, "A Memetic Algorithm for 3-D Protein Structure Prediction Problem", IEEE/ACM Transactions
+on Computational Biology and Bioinformatics 15(3):690-704, 2018
+([doi:10.1109/TCBB.2016.2635143](https://doi.org/10.1109/TCBB.2016.2635143)).
 
 The angle-probability-list approach follows Dorn and collaborators; the ternary-tree agent
 population follows Buriol and collaborators. Both are cited in the thesis. This repository
