@@ -111,6 +111,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             temperature=args.temperature,
             cooling_factor=args.cooling,
             generations_without_improvement=args.patience,
+            jump_radius=args.jump_radius,
+            jump_factor=args.jump_factor,
         ),
         n_agents=args.agents,
         n_pockets=args.pockets,
@@ -246,6 +248,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--temperature", type=float, default=2000.0)
     run.add_argument("--cooling", type=float, default=0.9)
     run.add_argument("--patience", type=int, default=20)
+    run.add_argument("--jump-radius", type=float, default=90.0, help="initial jump radius, deg")
+    run.add_argument(
+        "--jump-factor",
+        type=float,
+        default=0.85,
+        help="per-generation decay of the jump radius; the thesis used 0.85",
+    )
     run.add_argument(
         "--workers",
         type=int,
