@@ -186,7 +186,8 @@ who led the research this work forms part of, under FONDECYT Iniciación 1112128
 The method was published as L. de Lima Corrêa, B. Borguesan, C. Farfán, M. Inostroza-Ponta and
 M. Dorn, "A Memetic Algorithm for 3-D Protein Structure Prediction Problem", IEEE/ACM Transactions
 on Computational Biology and Bioinformatics 15(3):690-704, 2018
-([doi:10.1109/TCBB.2016.2635143](https://doi.org/10.1109/TCBB.2016.2635143)).
+([IEEE Xplore](https://ieeexplore.ieee.org/document/7765097),
+[doi:10.1109/TCBB.2016.2635143](https://doi.org/10.1109/TCBB.2016.2635143)).
 
 The angle-probability-list approach follows Dorn and collaborators; the ternary-tree agent
 population follows Buriol and collaborators. Both are cited in the thesis. This repository
