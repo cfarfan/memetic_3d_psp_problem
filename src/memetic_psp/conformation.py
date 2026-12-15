@@ -56,8 +56,14 @@ class Conformation:
 
     @classmethod
     def empty(cls, length: int) -> Conformation:
-        """An unevaluated conformation with all torsions at zero."""
-        return cls(angles=np.zeros((length, N_ANGLES)))
+        """An unevaluated conformation with every torsion unset.
+
+        Unset is NaN rather than zero: zero is a real, and badly strained, torsion value. A
+        structure backend leaves an unset torsion at whatever its builder produced, which for side
+        chains means a standard rotamer. Setting them all to zero instead eclipses every side
+        chain and buries the energy under self-clashes.
+        """
+        return cls(angles=np.full((length, N_ANGLES), np.nan))
 
     def copy(self) -> Conformation:
         omega = None if self.omega is None else self.omega.copy()

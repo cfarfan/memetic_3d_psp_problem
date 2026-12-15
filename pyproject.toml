@@ -11,7 +11,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Energy backends are optional so the core (search, histograms, tests) installs anywhere.
-openmm = ["openmm>=8.2"]
+openmm = ["openmm>=8.2", "PeptideBuilder>=1.1", "biopython>=1.84"]
 analysis = ["pandas>=2.2", "pyarrow>=18", "matplotlib>=3.9"]
 
 [project.scripts]

@@ -110,3 +110,16 @@ concurrently. Replacing threads with processes and queue-based migration (an isl
 the tree topology from chapter 3 actually parallel. Only then is it meaningful to revisit the
 chapter-5 observation that extended proteins converge poorly: part of that result is a budget
 problem, not an algorithmic one.
+
+## Open issue: the peptide builder is not deterministic
+
+Two calls to `build_peptide` for the same sequence produce reference structures that differ by up
+to 0.18 nm, which moves AMBER energies by about 2%. The torsion driver itself is exact: an
+incremental single-torsion update and a full rebuild agree to 1e-14 nm, and applying then reading
+back a set of torsions round-trips to machine precision. The non-determinism is in the
+PeptideBuilder/Modeller construction, probably in hydrogen placement.
+
+Until this is fixed, energies are reproducible within a process but not across processes, which
+undermines the seeded-run guarantee. The fix is to build the reference chain once, write it to
+disk under `data/`, and load it thereafter, so every run of a given sequence starts from byte-
+identical coordinates. Worth doing before any production run.

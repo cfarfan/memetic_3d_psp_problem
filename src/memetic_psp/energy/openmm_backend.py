@@ -1,0 +1,210 @@
+"""AMBER energies through OpenMM.
+
+The topology and the System are created once per sequence. Each evaluation only sets coordinates
+and reads back the potential energy, which is the cheapest thing OpenMM can be asked to do.
+
+**Solvent, and what the thesis actually ran.** Chapter 4 states that the AMBER force field was
+used, and `legacy/amber_sequential/memetic.nab` loads ff14SB. But its `mm_options` call, the one
+that would have enabled generalised Born solvation, is commented out (line 1127), so the published
+runs used NAB's defaults: no implicit solvent and an 8 A cutoff. ``solvent="vacuum"`` reproduces
+that; ``solvent="gbn2"`` is the better physics and is not comparable to the published numbers.
+Vacuum electrostatics over-stabilises salt bridges and compact structures, which is worth keeping
+in mind when reading chapter 5.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+import numpy as np
+
+from ..conformation import Conformation
+from ..protein import Target
+from ..structure import TorsionDriver, build_peptide
+from .base import EnergyReport
+
+KJ_PER_KCAL = 4.184
+Solvent = Literal["vacuum", "gbn2", "obc2"]
+
+_SOLVENT_FILES: dict[str, str | None] = {
+    "vacuum": None,
+    "gbn2": "implicit/gbn2.xml",
+    "obc2": "implicit/obc2.xml",
+}
+
+
+class OpenMMEnergy:
+    """Scores conformations with an AMBER force field, in kcal/mol.
+
+    Parameters mirror the choices that matter for comparability: the force field, whether implicit
+    solvent is used, and the nonbonded cutoff. The defaults reproduce the thesis runs.
+    """
+
+    units = "kcal/mol"
+
+    def __init__(
+        self,
+        target: Target,
+        force_field: str = "amber14-all.xml",
+        solvent: Solvent = "vacuum",
+        cutoff_nm: float | None = 0.8,
+        platform: str | None = None,
+        energy_ceiling: float | None = 1e6,
+    ) -> None:
+        import openmm
+        from openmm import app, unit
+
+        if solvent not in _SOLVENT_FILES:
+            raise ValueError(f"unknown solvent {solvent!r}; choose from {sorted(_SOLVENT_FILES)}")
+
+        self.target = target
+        self.force_field_name = force_field
+        self.solvent = solvent
+        self.cutoff_nm = cutoff_nm
+        self.energy_ceiling = energy_ceiling
+        self._report = EnergyReport()
+
+        self.topology, self._reference = build_peptide(target.sequence)
+        self.driver = TorsionDriver(self.topology, target.sequence)
+
+        files = [force_field]
+        if (solvent_file := _SOLVENT_FILES[solvent]) is not None:
+            files.append(solvent_file)
+        field = app.ForceField(*files)
+
+        if cutoff_nm is None:
+            nonbonded = app.NoCutoff
+            cutoff = 1.0 * unit.nanometer  # ignored by NoCutoff
+        else:
+            nonbonded = app.CutoffNonPeriodic
+            cutoff = cutoff_nm * unit.nanometer
+
+        self.system = field.createSystem(
+            self.topology,
+            nonbondedMethod=nonbonded,
+            nonbondedCutoff=cutoff,
+            constraints=None,
+            rigidWater=False,
+        )
+        # A zero-step integrator: the context is only ever used to evaluate the potential.
+        integrator = openmm.VerletIntegrator(0.001 * unit.picoseconds)
+        chosen = openmm.Platform.getPlatformByName(platform) if platform else None
+        self.context = (
+            openmm.Context(self.system, integrator, chosen)
+            if chosen
+            else openmm.Context(self.system, integrator)
+        )
+        self.platform_name = self.context.getPlatform().getName()
+        self._report.metadata["n_atoms"] = float(self.topology.getNumAtoms())
+
+        # Incremental-update state: the coordinates currently in the context and the torsions
+        # they correspond to, so an evaluation that changes few angles only rotates those.
+        self._specs = self.driver.spec_index()
+        self._cached_coords: np.ndarray | None = None
+        self._cached_angles: np.ndarray | None = None
+        self._since_rebuild = 0
+        self.rebuild_interval = 500
+        self.incremental_limit = 6
+
+    @property
+    def report(self) -> EnergyReport:
+        return self._report
+
+    @property
+    def constrained_torsions(self) -> list[tuple[int, int]]:
+        """Torsions the driver cannot rotate, as (residue, angle) pairs: proline rings."""
+        return [(spec.residue, spec.angle) for spec in self.driver.constrained]
+
+    def coordinates(self, conformation: Conformation) -> np.ndarray:
+        """The Cartesian coordinates, in nanometres, for a conformation.
+
+        Rebuilds every torsion from the reference chain. Prefer the cached path used by
+        ``__call__`` when evaluating a sequence of small changes.
+        """
+        return self.driver.apply(self._reference, conformation)
+
+    def _changed(self, angles: np.ndarray) -> list[tuple[int, int]]:
+        """Which (residue, angle) entries differ from the cached coordinates' torsions."""
+        assert self._cached_angles is not None
+        differs = ~(
+            (self._cached_angles == angles) | (np.isnan(self._cached_angles) & np.isnan(angles))
+        )
+        return [(int(r), int(a)) for r, a in zip(*np.where(differs), strict=True)]
+
+    def _coordinates_cached(self, conformation: Conformation) -> np.ndarray:
+        """Coordinates for a conformation, reusing the cached structure where possible."""
+        angles = conformation.angles
+        if (
+            self._cached_coords is None
+            or self._cached_angles is None
+            or self._since_rebuild >= self.rebuild_interval
+        ):
+            return self._rebuild(angles)
+
+        changed = self._changed(angles)
+        if len(changed) > self.incremental_limit:
+            return self._rebuild(angles)
+
+        coords = self._cached_coords
+        for key in changed:
+            spec = self._specs.get(key)
+            if spec is None:
+                continue  # a torsion this topology does not have, e.g. chi on glycine
+            self.driver.apply_one(coords, spec, float(angles[key]))
+        self._cached_angles = angles.copy()
+        self._since_rebuild += 1
+        self._report.cache_hits += 1
+        return coords
+
+    def _rebuild(self, angles: np.ndarray) -> np.ndarray:
+        self._cached_coords = self.driver.apply(self._reference, Conformation(angles=angles))
+        self._cached_angles = angles.copy()
+        self._since_rebuild = 0
+        return self._cached_coords
+
+    def __call__(self, conformation: Conformation) -> float:
+        from openmm import unit
+
+        if len(conformation) != len(self.target):
+            raise ValueError(f"length mismatch: {len(conformation)} vs {len(self.target)}")
+
+        self.context.setPositions(self._coordinates_cached(conformation))
+        state = self.context.getState(getEnergy=True)
+        energy = state.getPotentialEnergy().value_in_unit(unit.kilocalorie_per_mole)
+        self._report.evaluations += 1
+
+        # A severe clash can produce an enormous or non-finite energy. Capping keeps the
+        # Metropolis test well defined instead of propagating inf through the search.
+        if not np.isfinite(energy):
+            return float(self.energy_ceiling or 1e6)
+        if self.energy_ceiling is not None:
+            return float(min(energy, self.energy_ceiling))
+        return float(energy)
+
+    def write_pdb(self, conformation: Conformation, path: str) -> None:
+        """Write a conformation to a PDB file, for RMSD comparison and visualisation."""
+        from openmm import unit
+        from openmm.app import PDBFile
+
+        positions = self.coordinates(conformation) * unit.nanometer
+        with open(path, "w") as handle:
+            PDBFile.writeFile(self.topology, positions, handle)
+
+    def minimize(self, conformation: Conformation, max_iterations: int = 50) -> float:
+        """Relax a conformation's Cartesian coordinates and return the relaxed energy.
+
+        The thesis did not do this: its energy call was a single evaluation with no minimisation.
+        Offered because a short relaxation is the standard way to keep a torsion-space search from
+        being dominated by small clashes, and the comparison is worth measuring.
+        """
+        from openmm import LocalEnergyMinimizer, unit
+
+        self.context.setPositions(self.coordinates(conformation))
+        LocalEnergyMinimizer.minimize(self.context, maxIterations=max_iterations)
+        # The minimiser moved atoms off the torsion grid, so the cache no longer describes the
+        # context; force a rebuild before the next evaluation.
+        self._cached_coords = None
+        self._cached_angles = None
+        state = self.context.getState(getEnergy=True)
+        self._report.evaluations += 1
+        return float(state.getPotentialEnergy().value_in_unit(unit.kilocalorie_per_mole))
