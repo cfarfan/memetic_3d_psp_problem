@@ -78,12 +78,13 @@ def execute(
     config: RunConfig,
     output_dir: Path,
     native_ca_trace: np.ndarray | None = None,
+    refiner=None,
 ) -> RunResult:
     """Run the search, logging each generation, and write the results to ``output_dir``."""
     from .analysis import ca_rmsd_to_native
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    search = MemeticSearch(target, library, energy, config)
+    search = MemeticSearch(target, library, energy, config, refiner=refiner)
 
     log_path = output_dir / "generations.jsonl"
     started = time.monotonic()

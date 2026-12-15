@@ -123,6 +123,18 @@ class OpenMMEnergy:
         """Torsions the driver cannot rotate, as (residue, angle) pairs: proline rings."""
         return [(spec.residue, spec.angle) for spec in self.driver.constrained]
 
+    def reset_cache(self) -> None:
+        """Drop the incremental coordinate cache, so the next evaluation rebuilds from scratch.
+
+        Incremental rotations accumulate a drift of order 1e-14 nm, enough to change an energy in
+        its last digits and so to flip a simulated-annealing acceptance. Resetting between agents
+        means each agent starts from identical coordinates whether it is refined in this process
+        or in a worker, which is what makes a parallel run reproduce a serial one exactly.
+        """
+        self._cached_coords = None
+        self._cached_angles = None
+        self._since_rebuild = 0
+
     def coordinates(self, conformation: Conformation) -> np.ndarray:
         """The Cartesian coordinates, in nanometres, for a conformation.
 

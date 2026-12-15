@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -32,6 +32,20 @@ from .population import N_AGENTS, N_POCKETS, N_SUPPORTERS, Population
 from .protein import Target
 
 log = logging.getLogger(__name__)
+
+# A refiner applies local search and mutation to each agent's current solution. The serial one is
+# the default; a process-backed one lives in refiners.py and returns identical results.
+Refiner = Callable[
+    ["MemeticSearch", list[tuple[int, Conformation]]],
+    "Iterable[tuple[int, Conformation]]",
+]
+
+
+def refine_serially(
+    search: MemeticSearch, pending: list[tuple[int, Conformation]]
+) -> list[tuple[int, Conformation]]:
+    """Refine each agent in turn, in this process."""
+    return [(agent_id, search.refine_one(agent_id, current)) for agent_id, current in pending]
 
 
 @dataclass
@@ -72,6 +86,7 @@ class MemeticSearch:
         library: APLLibrary,
         energy: EnergyFunction,
         config: RunConfig | None = None,
+        refiner: Refiner | None = None,
     ) -> None:
         self.target = target
         self.library = library
@@ -79,6 +94,10 @@ class MemeticSearch:
         self.config = config or RunConfig()
         self.params = self.config.params
         self.rng = np.random.default_rng(self.config.seed)
+        # Randomness is drawn per (agent, generation, purpose) rather than from one shared
+        # stream, so a result does not depend on the order agents are processed in. That is what
+        # lets the refinement step run in parallel and still match the serial run bit for bit.
+        self._streams: dict[tuple[str, int, int], np.random.Generator] = {}
         self.population = Population.create(
             n_agents=self.config.n_agents,
             n_pockets=self.config.n_pockets,
@@ -88,20 +107,32 @@ class MemeticSearch:
         self.restarts = 0
         self.history: list[GenerationRecord] = []
         self.jump_radius = self.params.jump_radius
+        self.refiner: Refiner = refiner or refine_serially
         self._generations_without_improvement = 0
         self._improvement_window = self.params.generations_without_improvement
         self._last_best: float | None = None
         self._started: float | None = None
 
+    def stream(self, purpose: str, agent_id: int, generation: int) -> np.random.Generator:
+        """A generator unique to one agent, generation and purpose, derived from the run seed."""
+        key = (purpose, agent_id, generation)
+        if key not in self._streams:
+            seed = np.random.SeedSequence(
+                [self.config.seed, agent_id, generation, sum(purpose.encode())]
+            )
+            self._streams[key] = np.random.default_rng(seed)
+        return self._streams[key]
+
     # -- setup ---------------------------------------------------------------------------
 
-    def _new_solution(self) -> Conformation:
-        return initial_conformation(self.library, self.target, self.rng, self.energy)
+    def _new_solution(self, agent_id: int = 0) -> Conformation:
+        rng = self.stream("init", agent_id, self.generation)
+        return initial_conformation(self.library, self.target, rng, self.energy)
 
     def initialize(self) -> None:
         """Seed every agent's current from the APLs and run the first population update."""
         for agent in self.population.agents:
-            agent.current = self._new_solution()
+            agent.current = self._new_solution(agent.id)
         self.population.update(self.params.diversity_threshold)
         best = self.population.best
         self._last_best = None if best is None else best.require_energy()
@@ -122,29 +153,49 @@ class MemeticSearch:
                 if own_best is None:
                     continue
                 supporter.current = crossover(
-                    leader_best, own_best, self.rng, self.params, self.energy
+                    leader_best,
+                    own_best,
+                    self.stream("crossover", supporter_id, self.generation),
+                    self.params,
+                    self.energy,
                 )
 
         # The root has no leader, so it restarts from one of its own pockets.
         root = self.population[0]
         if root.pockets:
-            choice = int(self.rng.integers(len(root.pockets)))
+            rng = self.stream("root", 0, self.generation)
+            choice = int(rng.integers(len(root.pockets)))
             root.current = root.pockets[choice].copy()
 
+    def refine_one(self, agent_id: int, current: Conformation) -> Conformation:
+        """Local search then mutation for one agent. Independent of every other agent."""
+        reset = getattr(self.energy, "reset_cache", None)
+        if reset is not None:
+            reset()
+            # The stored energy came from the drifted coordinates the reset just discarded, so it
+            # must be recomputed from the rebuilt ones. A worker process starts from exactly this
+            # state, which is what keeps serial and parallel runs identical.
+            current.energy = None
+        local_search(
+            current,
+            self.library,
+            self.target,
+            self.energy,
+            self.stream("ls", agent_id, self.generation),
+            self.params,
+            self.jump_radius,
+        )
+        mutate(current, self.stream("mut", agent_id, self.generation), self.params, self.energy)
+        return current
+
     def _refine(self) -> None:
-        for agent in self.population.agents:
-            if agent.current is None:
-                continue
-            local_search(
-                agent.current,
-                self.library,
-                self.target,
-                self.energy,
-                self.rng,
-                self.params,
-                self.jump_radius,
-            )
-            mutate(agent.current, self.rng, self.params, self.energy)
+        pending = [
+            (agent.id, agent.current)
+            for agent in self.population.agents
+            if agent.current is not None
+        ]
+        for agent_id, refined in self.refiner(self, pending):
+            self.population[agent_id].current = refined
 
     def _maybe_restart(self) -> bool:
         """Restart when the population has stopped improving.
@@ -166,7 +217,7 @@ class MemeticSearch:
             return False
 
         for agent in self.population.agents:
-            agent.restart(self._new_solution())
+            agent.restart(self._new_solution(agent.id))
         self.restarts += 1
         self._improvement_window = max(1, self._generations_without_improvement)
         self._generations_without_improvement = 0

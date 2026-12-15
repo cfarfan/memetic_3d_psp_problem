@@ -1,0 +1,173 @@
+"""Running the refinement step of a generation across processes.
+
+The expensive part of a generation is local search, and each agent's local search is independent
+of every other agent's: crossover has already fixed the starting points, and pockets are not
+touched until the update step that follows. So the step parallelises without altering the
+algorithm, unlike the 2015 PyRosetta port, which made the whole algorithm asynchronous.
+
+Because randomness is drawn per (agent, generation, purpose), a parallel run reproduces a serial
+run exactly. Threads would not help: the work is Python and OpenMM calls holding the GIL, which is
+what stopped the original port from scaling.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from collections.abc import Iterable
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+
+from .conformation import Conformation
+
+if TYPE_CHECKING:  # pragma: no cover
+    from .engine import MemeticSearch
+
+log = logging.getLogger(__name__)
+
+# Per-worker state, built once by the initializer: rebuilding an OpenMM system per task would
+# cost more than the work itself.
+_WORKER: dict[str, Any] = {}
+
+
+@dataclass(frozen=True)
+class WorkerSpec:
+    """Everything a worker needs to rebuild the search context for itself.
+
+    Only plain data: an OpenMM context cannot be pickled, so each worker constructs its own.
+    """
+
+    sequence: str
+    secondary: str
+    name: str
+    apl_path: str
+    min_observations: int
+    backend: dict[str, Any]
+
+
+def _initialize_worker(spec: WorkerSpec) -> None:  # pragma: no cover - runs in a subprocess
+    from .energy.openmm_backend import OpenMMEnergy
+    from .protein import Target
+    from .run import load_library
+
+    target = Target(name=spec.name, sequence=spec.sequence, secondary=spec.secondary)
+    _WORKER["target"] = target
+    _WORKER["library"] = load_library(Path(spec.apl_path), spec.min_observations)
+    _WORKER["energy"] = OpenMMEnergy(target, **spec.backend)
+
+
+def _refine_task(
+    payload: tuple[int, np.ndarray, int, int, float, dict[str, Any]],
+) -> tuple[int, np.ndarray, float, int]:  # pragma: no cover - runs in a subprocess
+    """Local search and mutation for one agent, in a worker process."""
+    from .operators import SearchParams, local_search, mutate
+
+    agent_id, angles, seed, generation, jump_radius, params_fields = payload
+    params = SearchParams(**params_fields)
+    energy = _WORKER["energy"]
+    reset = getattr(energy, "reset_cache", None)
+    if reset is not None:
+        reset()
+    before = energy.report.evaluations
+
+    conformation = Conformation(angles=angles.copy())
+    local_search(
+        conformation,
+        _WORKER["library"],
+        _WORKER["target"],
+        energy,
+        _stream(seed, agent_id, generation, "ls"),
+        params,
+        jump_radius,
+    )
+    mutate(conformation, _stream(seed, agent_id, generation, "mut"), params, energy)
+    return (
+        agent_id,
+        conformation.angles,
+        conformation.require_energy(),
+        (energy.report.evaluations - before),
+    )
+
+
+def _stream(seed: int, agent_id: int, generation: int, purpose: str) -> np.random.Generator:
+    """The same derivation the engine uses, so a worker draws the same numbers it would have."""
+    return np.random.default_rng(
+        np.random.SeedSequence([seed, agent_id, generation, sum(purpose.encode())])
+    )
+
+
+class ProcessRefiner:
+    """Refines each generation's agents across a pool of worker processes.
+
+    The pool is created once and reused, since each worker spends about a second building its
+    OpenMM system. Call :meth:`close` when the run is finished, or use it as a context manager.
+    """
+
+    def __init__(self, spec: WorkerSpec, workers: int | None = None) -> None:
+        self.spec = spec
+        self.workers = workers or max(1, (os.cpu_count() or 2) - 1)
+        self._pool: ProcessPoolExecutor | None = None
+
+    def _ensure_pool(self) -> ProcessPoolExecutor:
+        if self._pool is None:
+            log.info("starting %d refinement workers", self.workers)
+            self._pool = ProcessPoolExecutor(
+                max_workers=self.workers,
+                initializer=_initialize_worker,
+                initargs=(self.spec,),
+            )
+        return self._pool
+
+    def __call__(
+        self, search: MemeticSearch, pending: list[tuple[int, Conformation]]
+    ) -> Iterable[tuple[int, Conformation]]:
+        if not pending:
+            return []
+        pool = self._ensure_pool()
+        from dataclasses import asdict
+
+        params_fields = asdict(search.params)
+        payloads = [
+            (
+                agent_id,
+                current.angles,
+                search.config.seed,
+                search.generation,
+                search.jump_radius,
+                params_fields,
+            )
+            for agent_id, current in pending
+        ]
+        results = []
+        for agent_id, angles, energy_value, evaluations in pool.map(_refine_task, payloads):
+            results.append((agent_id, Conformation(angles=angles, energy=energy_value)))
+            # Workers count their own evaluations; fold them into the run's total.
+            search.energy.report.evaluations += evaluations
+        return results
+
+    def close(self) -> None:
+        if self._pool is not None:
+            self._pool.shutdown(wait=True)
+            self._pool = None
+
+    def __enter__(self) -> ProcessRefiner:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+
+def worker_spec_from(target, apl_path: Path, min_observations: int, **backend: Any) -> WorkerSpec:
+    """Build a :class:`WorkerSpec` from a target and the backend settings a run uses."""
+    return WorkerSpec(
+        sequence=target.sequence,
+        secondary=target.secondary,
+        name=target.name,
+        apl_path=str(apl_path),
+        min_observations=min_observations,
+        backend=backend,
+    )

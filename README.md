@@ -25,6 +25,7 @@ Under active rewrite. The 2015 code is kept for reference only and is not expect
 | Structure building and torsion driver | rewritten, tested |
 | RMSD and superposition | rewritten, tested |
 | Run harness and CLI | working; see Running below |
+| Parallel refinement across processes | working, reproduces serial exactly |
 | Experiment sweeps and figures | not yet written |
 | Analysis and experiment harness | not yet ported |
 
@@ -76,12 +77,26 @@ A run writes `generations.jsonl`, `summary.json` and `best.pdb` into a timestamp
 gbn2` switches on implicit solvent, `--fast` trades bit-reproducibility for about 1.7x throughput,
 and `--sequence`/`--secondary` replace `--structure` when predicting without a known answer.
 
-### Cost
+### Cost and parallelism
 
-On one CPU core, an energy evaluation of a 20-residue peptide takes about 1.5 ms, of which OpenMM
-is 0.6 ms. The local search spends roughly 1000 evaluations per agent per generation, so a
-13-agent generation costs about 20 seconds. The thesis ran between 800 and 3800 generations per
-protein, which is why real runs need either many hours or the parallel engine.
+On one core, an energy evaluation of a 20-residue peptide takes about 1.5 ms, of which OpenMM is
+0.6 ms; the local search spends roughly 1000 evaluations per agent per generation. With the thesis
+parameters and 13 agents, one generation costs 69 seconds serially and 11 seconds across 7 worker
+processes, a 6.2x speedup on an 8-core machine.
+
+```bash
+uv run memetic-psp -v run --structure 1L2Y --apl data/apl/apl.npz --generations 500 --workers 7
+```
+
+Parallel runs are not an approximation: each agent's local search is independent once crossover
+has fixed the starting points, randomness is drawn per (agent, generation, purpose) rather than
+from one shared stream, and the coordinate cache is reset before each agent. A parallel run
+therefore reproduces its serial counterpart bit for bit, which a test asserts. This is the
+difference from the 2015 PyRosetta port, which made the whole algorithm asynchronous and then
+could not scale anyway, because the GIL serialised it.
+
+The thesis ran between 800 and 3800 generations per protein, so a faithful single run is still a
+matter of hours.
 
 ## Building the APL tables
 

@@ -117,19 +117,40 @@ def cmd_run(args: argparse.Namespace) -> int:
         max_evaluations=args.evaluations,
     )
 
+    refiner = None
+    if args.workers and args.workers > 1:
+        from .refiners import ProcessRefiner, worker_spec_from
+
+        refiner = ProcessRefiner(
+            worker_spec_from(
+                target,
+                args.apl,
+                args.min_observations,
+                solvent=args.solvent,
+                cutoff_nm=None if args.no_cutoff else args.cutoff,
+                deterministic=not args.fast,
+            ),
+            workers=args.workers,
+        )
+
     output = args.out / f"{target.name}-seed{args.seed}-{int(time.time())}"
     print(f"{target.name}: {len(target)} residues, {energy.platform_name} platform -> {output}")
     print(f"  sequence  {target.sequence}")
     print(f"  structure {target.secondary}")
 
-    result = execute(
-        target,
-        library,
-        energy,
-        config,
-        output,
-        native_ca_trace=native_ca(structure_path) if structure_path else None,
-    )
+    try:
+        result = execute(
+            target,
+            library,
+            energy,
+            config,
+            output,
+            native_ca_trace=native_ca(structure_path) if structure_path else None,
+            refiner=refiner,
+        )
+    finally:
+        if refiner is not None:
+            refiner.close()
     print(
         f"best {result.best_energy:.2f} {energy.units} after {result.generations} generations, "
         f"{result.evaluations} evaluations in {result.seconds:.1f}s"
@@ -188,6 +209,12 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--temperature", type=float, default=2000.0)
     run.add_argument("--cooling", type=float, default=0.9)
     run.add_argument("--patience", type=int, default=20)
+    run.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="processes for the refinement step; 1 keeps it in this process",
+    )
     run.set_defaults(func=cmd_run)
 
     assign = sub.add_parser("assign", help="print sequence and secondary structure of a structure")
