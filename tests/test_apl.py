@@ -109,3 +109,28 @@ def test_lookup_reports_what_it_tried_when_nothing_matches():
     library = APLLibrary({}, min_observations=50)
     with pytest.raises(KeyError, match="no APL for residue"):
         library.lookup("ALK", "HHH", 1)
+
+
+def test_a_subset_answers_every_lookup_the_full_library_would(library):
+    # The subset is only a memory saving: it must consult exactly the same tables.
+    sequence, secondary = "ACDEFG", "CHHHEC"
+    small = library.subset(sequence, secondary)
+    assert len(small.tables) < len(library.tables)
+    for index in range(len(sequence)):
+        for seed in range(8):
+            rng_full = np.random.default_rng(seed)
+            rng_small = np.random.default_rng(seed)
+            key_full, table_full = library.lookup(sequence, secondary, index, rng_full)
+            key_small, table_small = small.lookup(sequence, secondary, index, rng_small)
+            assert key_full == key_small
+            assert table_full is table_small
+
+
+def test_keys_for_covers_every_candidate_whatever_the_coin_says(library):
+    sequence, secondary = "ACDEFG", "CHHHEC"
+    reachable = library.keys_for(sequence, secondary)
+    for index in range(len(sequence)):
+        for seed in range(16):
+            rng = np.random.default_rng(seed)
+            for key in library.candidates(sequence, secondary, index, rng):
+                assert key in reachable

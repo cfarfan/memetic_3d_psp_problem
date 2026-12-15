@@ -88,6 +88,10 @@ processes, a 6.2x speedup on an 8-core machine.
 uv run memetic-psp -v run --structure 1L2Y --apl data/apl/apl.npz --generations 500 --workers 7
 ```
 
+Memory, not cores, is the binding constraint on how many workers you can use: each holds its own
+OpenMM system. The APL library is reduced to the tables the target can reach before the run
+starts, which for a 20-residue peptide is 46 tables and 3.8 MB rather than 7669 and 230 MB.
+
 Parallel runs are not an approximation: each agent's local search is independent once crossover
 has fixed the starting points, randomness is drawn per (agent, generation, purpose) rather than
 from one shared stream, and the coordinate cache is reset before each agent. A parallel run

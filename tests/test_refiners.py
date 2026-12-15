@@ -53,7 +53,7 @@ def test_parallel_refinement_reproduces_the_serial_run_exactly(target, apl_path)
     library = load_library(apl_path, min_observations=10)
 
     serial = MemeticSearch(target, library, OpenMMEnergy(target), config()).run()
-    with ProcessRefiner(worker_spec_from(target, apl_path, 10), workers=2) as refiner:
+    with ProcessRefiner(worker_spec_from(target, load_library(apl_path, 10)), workers=2) as refiner:
         parallel = MemeticSearch(
             target, library, OpenMMEnergy(target), config(), refiner=refiner
         ).run()
@@ -72,7 +72,7 @@ def test_worker_evaluations_are_counted_in_the_run_total(target, apl_path):
     MemeticSearch(target, library, serial_energy, config()).run()
 
     parallel_energy = OpenMMEnergy(target)
-    with ProcessRefiner(worker_spec_from(target, apl_path, 10), workers=2) as refiner:
+    with ProcessRefiner(worker_spec_from(target, load_library(apl_path, 10)), workers=2) as refiner:
         search = MemeticSearch(target, library, parallel_energy, config(), refiner=refiner)
         search.run()
 
@@ -84,7 +84,7 @@ def test_worker_evaluations_are_counted_in_the_run_total(target, apl_path):
 
 
 def test_a_refiner_with_nothing_to_do_returns_nothing(target, apl_path):
-    refiner = ProcessRefiner(worker_spec_from(target, apl_path, 10), workers=2)
+    refiner = ProcessRefiner(worker_spec_from(target, load_library(apl_path, 10)), workers=2)
     try:
         search = MemeticSearch(target, load_library(apl_path, 10), OpenMMEnergy(target), config())
         assert list(refiner(search, [])) == []
@@ -93,6 +93,6 @@ def test_a_refiner_with_nothing_to_do_returns_nothing(target, apl_path):
 
 
 def test_closing_twice_is_harmless(target, apl_path):
-    refiner = ProcessRefiner(worker_spec_from(target, apl_path, 10), workers=2)
+    refiner = ProcessRefiner(worker_spec_from(target, load_library(apl_path, 10)), workers=2)
     refiner.close()
     refiner.close()

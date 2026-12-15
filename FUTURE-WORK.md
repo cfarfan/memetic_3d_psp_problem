@@ -120,6 +120,11 @@ run, no operator can move a residue more than half a degree, and the population 
 within the basins it reached in its first half-minute of search. Restarts reset the radius, which
 is probably why the algorithm kept improving at all.
 
+A truncated run on 1L2Y with the real tables is consistent with this. The best energy falls from
+1723 to 754 over the first 16 generations, while the radius is still above 8 degrees, and then
+moves only from 754 to 734 across the next 23 generations. The population mean flattens at the
+same point. One run is not evidence of a cause, but it is the shape the argument predicts.
+
 This is worth measuring rather than assuming: the schedule may be doing useful annealing, or it
 may be the reason the thesis results sit close to the representation floor. The experiment is
 cheap now - the same run, varying `jump_factor` over something like 0.85, 0.95, 0.99, and a
@@ -133,6 +138,16 @@ concurrently. Replacing threads with processes and queue-based migration (an isl
 the tree topology from chapter 3 actually parallel. Only then is it meaningful to revisit the
 chapter-5 observation that extended proteins converge poorly: part of that result is a budget
 problem, not an algorithmic one.
+
+## Resolved: a library per worker was too much memory
+
+The full APL set from 2000 PDB entries is 7669 tables and 230 MB resident, and every worker
+process held its own copy: 1.6 GB across 7 workers, on a machine with 6 GB. A run was stopped for
+memory pressure before it finished. But one target can only ever reach a few dozen of those
+tables, since its keys are fixed by its sequence and secondary structure, so the library is now
+reduced to those before the run starts and before the workers are handed theirs: 46 tables and
+3.8 MB per worker for 1L2Y, 27 MB across 7. The search consults exactly the same tables either
+way, which a test asserts by comparing every lookup against the full library.
 
 ## Resolved: refinement runs across processes
 

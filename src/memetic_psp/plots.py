@@ -135,7 +135,12 @@ def read_generations(path: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def convergence(records: list[dict[str, Any]], out: Path, dark: bool = False) -> Path:
+def convergence(
+    records: list[dict[str, Any]],
+    out: Path,
+    dark: bool = False,
+    note: str | None = None,
+) -> Path:
     """Plot how the population's energy falls, as chapter 5 did."""
     import matplotlib
 

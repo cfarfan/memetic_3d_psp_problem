@@ -17,7 +17,6 @@ import os
 from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -39,24 +38,27 @@ class WorkerSpec:
     """Everything a worker needs to rebuild the search context for itself.
 
     Only plain data: an OpenMM context cannot be pickled, so each worker constructs its own.
+
+    ``tables`` holds the APLs this target can reach rather than the whole library, because the
+    spec is pickled once per worker and a full library is a few hundred megabytes per copy.
     """
 
     sequence: str
     secondary: str
     name: str
-    apl_path: str
+    tables: dict[str, Any]
     min_observations: int
     backend: dict[str, Any]
 
 
 def _initialize_worker(spec: WorkerSpec) -> None:  # pragma: no cover - runs in a subprocess
+    from .apl import APLLibrary
     from .energy.openmm_backend import OpenMMEnergy
     from .protein import Target
-    from .run import load_library
 
     target = Target(name=spec.name, sequence=spec.sequence, secondary=spec.secondary)
     _WORKER["target"] = target
-    _WORKER["library"] = load_library(Path(spec.apl_path), spec.min_observations)
+    _WORKER["library"] = APLLibrary(spec.tables, spec.min_observations)
     _WORKER["energy"] = OpenMMEnergy(target, **spec.backend)
 
 
@@ -161,13 +163,17 @@ class ProcessRefiner:
         self.close()
 
 
-def worker_spec_from(target, apl_path: Path, min_observations: int, **backend: Any) -> WorkerSpec:
-    """Build a :class:`WorkerSpec` from a target and the backend settings a run uses."""
+def worker_spec_from(target, library, **backend: Any) -> WorkerSpec:
+    """Build a :class:`WorkerSpec` from a target, its APL library and the backend settings.
+
+    The library is reduced to the tables this target can reach before it is handed over.
+    """
+    reachable = library.subset(target.sequence, target.secondary)
     return WorkerSpec(
         sequence=target.sequence,
         secondary=target.secondary,
         name=target.name,
-        apl_path=str(apl_path),
-        min_observations=min_observations,
+        tables=reachable.tables,
+        min_observations=library.min_observations,
         backend=backend,
     )

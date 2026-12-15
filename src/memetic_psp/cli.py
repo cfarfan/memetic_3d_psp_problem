@@ -95,7 +95,11 @@ def cmd_run(args: argparse.Namespace) -> int:
 
         target = Target(args.name or "target", args.sequence.upper(), args.secondary.upper())
 
-    library = load_library(args.apl, min_observations=args.min_observations)
+    # The run only ever consults the tables this target can reach; holding the rest would cost a
+    # few hundred megabytes here and again in every worker.
+    library = load_library(args.apl, min_observations=args.min_observations).subset(
+        target.sequence, target.secondary
+    )
     energy = OpenMMEnergy(
         target,
         solvent=args.solvent,
@@ -124,8 +128,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         refiner = ProcessRefiner(
             worker_spec_from(
                 target,
-                args.apl,
-                args.min_observations,
+                library,
                 solvent=args.solvent,
                 cutoff_nm=None if args.no_cutoff else args.cutoff,
                 deterministic=not args.fast,
@@ -169,7 +172,14 @@ def cmd_plot(args: argparse.Namespace) -> int:
         records = read_generations(args.run / "generations.jsonl")
         for dark in (False, True):
             suffix = "-dark" if dark else ""
-            made.append(convergence(records, args.out / f"convergence{suffix}.png", dark=dark))
+            made.append(
+                convergence(
+                    records,
+                    args.out / f"convergence{suffix}.png",
+                    dark=dark,
+                    note=args.note,
+                )
+            )
         table = args.out / "convergence.csv"
         table.write_text(generations_table(records) + "\n")
         made.append(table)
@@ -249,6 +259,7 @@ def build_parser() -> argparse.ArgumentParser:
     plot.add_argument("--apl", type=Path, help="an APL file, for Ramachandran histograms")
     plot.add_argument("--keys", nargs="*", default=["1:AH", "1:GC", "1:PC"])
     plot.add_argument("--out", type=Path, default=Path("figures"))
+    plot.add_argument("--note", help="caveat printed on the figure, e.g. a truncated run")
     plot.set_defaults(func=cmd_plot)
 
     assign = sub.add_parser("assign", help="print sequence and secondary structure of a structure")

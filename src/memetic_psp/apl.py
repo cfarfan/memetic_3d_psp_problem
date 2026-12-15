@@ -245,6 +245,47 @@ class APLLibrary:
     def get(self, key: str) -> APL | None:
         return self.tables[key] if key in self else None
 
+    @staticmethod
+    def candidates(
+        sequence: str,
+        secondary: str,
+        index: int,
+        rng: np.random.Generator | None = None,
+    ) -> list[str]:
+        """The keys the fallback chain will consult for one residue, most specific first."""
+        residue, ss = sequence[index], secondary[index]
+        keys: list[str] = []
+        if 0 < index < len(sequence) - 1:
+            prev, prev_ss = sequence[index - 1], secondary[index - 1]
+            nxt, nxt_ss = sequence[index + 1], secondary[index + 1]
+            keys.append(context_key(prev, prev_ss, residue, ss, nxt, nxt_ss))
+            pair = [left_key(prev, prev_ss, residue, ss), right_key(residue, ss, nxt, nxt_ss)]
+            # The legacy code tossed a coin between the two pair contexts; keep that behaviour
+            # when a generator is supplied, and prefer the left context deterministically if not.
+            if rng is not None and rng.random() < 0.5:
+                pair.reverse()
+            keys.extend(pair)
+        keys.append(apl_key(residue, ss))
+        return keys
+
+    def keys_for(self, sequence: str, secondary: str) -> set[str]:
+        """Every key any lookup for this target could reach, whatever the coin tosses."""
+        keys: set[str] = set()
+        for index in range(len(sequence)):
+            keys.update(self.candidates(sequence, secondary, index))
+        return keys
+
+    def subset(self, sequence: str, secondary: str) -> APLLibrary:
+        """A library holding only the tables this target can reach.
+
+        A full library is a few hundred megabytes, and every worker process would hold its own
+        copy; one target reaches a few dozen tables of it. Subsetting is not an optimisation of
+        the search, which consults exactly the same tables either way.
+        """
+        wanted = self.keys_for(sequence, secondary)
+        tables = {key: table for key, table in self.tables.items() if key in wanted}
+        return APLLibrary(tables, self.min_observations)
+
     def lookup(
         self,
         sequence: str,
@@ -254,18 +295,7 @@ class APLLibrary:
     ) -> tuple[str, APL]:
         """Return (key, table) for residue ``index``, walking the fallback chain."""
         residue, ss = sequence[index], secondary[index]
-        candidates: list[str] = []
-        if 0 < index < len(sequence) - 1:
-            prev, prev_ss = sequence[index - 1], secondary[index - 1]
-            nxt, nxt_ss = sequence[index + 1], secondary[index + 1]
-            candidates.append(context_key(prev, prev_ss, residue, ss, nxt, nxt_ss))
-            pair = [left_key(prev, prev_ss, residue, ss), right_key(residue, ss, nxt, nxt_ss)]
-            # The legacy code tossed a coin between the two pair contexts; keep that behaviour
-            # when a generator is supplied, and prefer the left context deterministically if not.
-            if rng is not None and rng.random() < 0.5:
-                pair.reverse()
-            candidates.extend(pair)
-        candidates.append(apl_key(residue, ss))
+        candidates = self.candidates(sequence, secondary, index, rng)
 
         for key in candidates:
             table = self.get(key)
