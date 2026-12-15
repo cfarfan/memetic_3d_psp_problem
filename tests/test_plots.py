@@ -148,3 +148,51 @@ def test_funnel_and_slice_figures_are_written(tmp_path):
     phi, psi, best = sl.minimum
     assert best == values.min()
     assert phi in grid and psi in grid
+
+
+def test_discrimination_rewards_a_scorer_that_tracks_distance():
+    from memetic_psp.benchmark import DecoySet, discriminate
+    from memetic_psp.protein import Target
+
+    rng = np.random.default_rng(5)
+    count = 60
+    rmsd = np.concatenate([rng.uniform(2, 9, count - 1), [0.0]])
+    angles = np.zeros((count, 4, 6))
+    decoys = DecoySet(
+        target=Target("t", "AAAA", "CCCC"),
+        angles=angles,
+        rmsd=rmsd,
+        native_index=count - 1,
+    )
+
+    # A perfect scorer: energy is distance. A blind one: the same number for everything.
+    sequence = iter(rmsd)
+
+    def perfect_scorer(_conformation):
+        return next(sequence)
+
+    perfect = discriminate(decoys, perfect_scorer, "perfect")
+    assert perfect.correlation == pytest.approx(1.0, abs=1e-9)
+    assert perfect.native_rank == 1
+    assert perfect.enrichment == pytest.approx(1.0)
+
+    blind = discriminate(decoys, lambda c: 1.0, "blind")
+    assert np.isnan(blind.correlation)
+    # A scorer that says nothing must not come out looking like a good one.
+    assert blind.enrichment < 1.0
+
+
+def test_a_decoy_set_survives_a_round_trip(tmp_path):
+    from memetic_psp.benchmark import DecoySet
+    from memetic_psp.protein import Target
+
+    decoys = DecoySet(
+        target=Target("1ABC", "ACDE", "CHHC"),
+        angles=np.arange(2 * 4 * 6, dtype=float).reshape(2, 4, 6),
+        rmsd=np.array([3.0, 0.0]),
+        native_index=1,
+    )
+    restored = DecoySet.load(decoys.save(tmp_path / "d.npz"))
+    assert restored.target == decoys.target
+    assert np.array_equal(restored.angles, decoys.angles)
+    assert restored.native_index == 1
