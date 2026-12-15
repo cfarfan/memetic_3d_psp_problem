@@ -1,1 +1,36 @@
-.vscode
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Data and results (regenerated or downloaded, never committed)
+data/raw/
+data/interim/
+data/apl/
+results/
+runs/
+
+# Third-party papers kept locally for reading (copyrighted, not redistributable)
+thesis/references-local/
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.synctex.gz
+*.fdb_latexmk
+*.fls
