@@ -103,13 +103,41 @@ straightforward to test: score per-region and combine, or switch scorer by the s
 of the region under modification. The honest first step is to measure whether the two force fields
 actually disagree by motif on this test set, before building anything on the assumption.
 
-## 7. Real parallelism and scale
+## 7. The jump radius dies long before the run does
+
+Found while running the rebuilt code, not stated in the thesis. The APL jump is the only operator
+that can move a residue to a distant region of the Ramachandran plot: local search anneals inside
+the one-degree cell it starts in, and mutation moves 0.5 degrees with probability 0.05. The jump
+radius starts at 90 degrees and is multiplied by 0.85 every generation, so:
+
+| generation | 10 | 20 | 28 | 40 |
+|---|---|---|---|---|
+| radius (degrees) | 17.7 | 3.5 | 1.0 | 0.14 |
+
+The code disables the jump entirely once the radius falls below one degree, which happens at
+generation 28. The thesis ran between 800 and 3800 generations. So for upwards of 96 percent of a
+run, no operator can move a residue more than half a degree, and the population can only drift
+within the basins it reached in its first half-minute of search. Restarts reset the radius, which
+is probably why the algorithm kept improving at all.
+
+This is worth measuring rather than assuming: the schedule may be doing useful annealing, or it
+may be the reason the thesis results sit close to the representation floor. The experiment is
+cheap now - the same run, varying `jump_factor` over something like 0.85, 0.95, 0.99, and a
+schedule tied to the restart clock rather than the generation counter - and it would say whether
+the 2.5 angstrom plateau of chapter 5 is a limit of the energy function or of the search.
+
+## 8. Real parallelism and scale
 
 The 2015 PyRosetta port used Python threads, which the GIL serialises, so its agents never ran
 concurrently. Replacing threads with processes and queue-based migration (an island model) makes
 the tree topology from chapter 3 actually parallel. Only then is it meaningful to revisit the
 chapter-5 observation that extended proteins converge poorly: part of that result is a budget
 problem, not an algorithmic one.
+
+## Resolved: refinement runs across processes
+
+The refinement step now runs in a process pool and reproduces a serial run bit for bit; see the
+README. One generation of 13 agents on 1L2Y costs 11 seconds across 7 workers against 69 serial.
 
 ## Resolved: reproducibility of energies across processes
 
