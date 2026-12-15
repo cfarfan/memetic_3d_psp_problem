@@ -130,6 +130,163 @@ def ramachandran(
     return out
 
 
+def energy_slice(
+    slice_,
+    out: Path,
+    dark: bool = False,
+    apl_mode: tuple[float, float] | None = None,
+    note: str | None = None,
+) -> Path:
+    """Draw one residue's phi/psi energy slice: the force field's own Ramachandran plot.
+
+    Energy is shown on a log scale measured from the slice's own minimum, because a clash is
+    worth 1e12 and would otherwise flatten everything else to one colour.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import LinearSegmentedColormap
+
+    theme = _theme(dark)
+    values = np.log10(slice_.energy - slice_.energy.min() + 1.0)
+    # A single clash elsewhere in the chain is worth 1e27, which would put every torsion this
+    # slice can reach into one colour. Clipping at a high percentile keeps the accessible region
+    # readable; the caveat on the figure says so.
+    ceiling = float(np.percentile(values, 92))
+    cmap = LinearSegmentedColormap.from_list("energy", list(reversed(SEQUENTIAL)))
+
+    figure, ax = plt.subplots(figsize=(3.9, 3.2), dpi=300)
+    figure.patch.set_facecolor(theme["surface"])
+    image = ax.imshow(
+        values.T,
+        origin="lower",
+        extent=(-180, 180, -180, 180),
+        cmap=cmap,
+        interpolation="nearest",
+        aspect="equal",
+        vmin=0.0,
+        vmax=ceiling,
+    )
+    bar = figure.colorbar(image, ax=ax, fraction=0.046, pad=0.04)
+    bar.set_label("log10(energy above the slice minimum)", fontsize=7, color=theme["text"])
+    bar.ax.tick_params(colors=theme["muted"], labelsize=7)
+
+    phi, psi, best = slice_.minimum
+    ax.plot(
+        phi,
+        psi,
+        "o",
+        markersize=8,
+        markerfacecolor="none",
+        markeredgecolor=theme["series"][1],
+        markeredgewidth=1.6,
+    )
+    ax.annotate(
+        "lowest here",
+        xy=(phi, psi),
+        xytext=(16, -26),
+        textcoords="offset points",
+        fontsize=7,
+        color=theme["text"],
+        arrowprops={"arrowstyle": "-", "color": theme["muted"], "lw": 0.6},
+    )
+    if apl_mode is not None:
+        ax.plot(
+            apl_mode[0],
+            apl_mode[1],
+            "s",
+            markersize=8,
+            markerfacecolor="none",
+            markeredgecolor=theme["series"][2],
+            markeredgewidth=1.6,
+        )
+        ax.annotate(
+            "APL mode",
+            xy=apl_mode,
+            xytext=(18, 20),
+            textcoords="offset points",
+            fontsize=7,
+            color=theme["text"],
+            arrowprops={"arrowstyle": "-", "color": theme["muted"], "lw": 0.6},
+        )
+
+    _style(ax, theme)
+    ax.set_xticks([-180, -90, 0, 90, 180])
+    ax.set_yticks([-180, -90, 0, 90, 180])
+    ax.set_xlabel("phi (degrees)", fontsize=9)
+    ax.set_ylabel("psi (degrees)", fontsize=9)
+    ax.set_title(
+        f"Energy over residue {slice_.residue}'s torsions", fontsize=10, color=theme["text"], pad=6
+    )
+    caveat = f"every other torsion fixed; colour clipped at 1e{ceiling:.0f} above the minimum"
+    if note:
+        caveat = f"{note}; {caveat}"
+    figure.text(0.01, 0.015, caveat, fontsize=5.5, color=theme["muted"])
+    figure.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(out, facecolor=theme["surface"])
+    plt.close(figure)
+    return out
+
+
+def funnel(scan, out: Path, dark: bool = False, note: str | None = None, log: bool = True) -> Path:
+    """Energy against distance from the native structure, one dot per sampled conformation.
+
+    A funnel slopes down to the left: structures closer to the answer score lower. A flat or
+    rising cloud means the energy function cannot tell the search which way to go.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    theme = _theme(dark)
+    figure, ax = plt.subplots(figsize=(4.3, 3.1), dpi=300)
+    figure.patch.set_facecolor(theme["surface"])
+    ax.scatter(
+        scan.rmsd,
+        scan.energy,
+        s=26,
+        color=theme["series"][0],
+        edgecolors=theme["surface"],
+        linewidths=1.0,
+        alpha=0.9,
+    )
+    # Failed minimisations sit several orders of magnitude above the converged population and
+    # would otherwise flatten it onto the axis. Symlog keeps both visible, negatives included.
+    if log:
+        ax.set_yscale("symlog", linthresh=100)
+    _style(ax, theme)
+    ax.grid(axis="y", color=theme["muted"], alpha=0.2, linewidth=0.6)
+    ax.set_axisbelow(True)
+    ax.set_xlabel("CA-RMSD from the native structure (angstrom)", fontsize=9)
+    ax.set_ylabel("energy (kcal/mol)", fontsize=9)
+    ax.set_title(
+        "Does lower energy mean closer to native?", fontsize=10, color=theme["text"], pad=6
+    )
+    ax.annotate(
+        f"rank correlation {scan.correlation():+.2f}",
+        xy=(0.02, 0.04),
+        xycoords="axes fraction",
+        ha="left",
+        va="bottom",
+        fontsize=8,
+        color=theme["text"],
+    )
+    caveat = "each point a local minimum" if scan.minimised else "each point an APL sample"
+    if log:
+        caveat = f"{caveat}; symmetric log scale on energy"
+    if note:
+        caveat = f"{note}; {caveat}"
+    figure.text(0.01, 0.01, caveat, fontsize=6, color=theme["muted"])
+    figure.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(out, facecolor=theme["surface"])
+    plt.close(figure)
+    return out
+
+
 def read_generations(path: Path) -> list[dict[str, Any]]:
     """Read a run's per-generation log."""
     with path.open() as handle:

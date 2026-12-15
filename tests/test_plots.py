@@ -116,3 +116,35 @@ def test_the_comparison_table_names_what_was_varied():
     assert "jump_factor" in table.splitlines()[0]
     assert "0.85" in table.splitlines()[1]
     assert "3.40" in table.splitlines()[1]
+
+
+def test_a_funnel_scan_reports_its_rank_correlation():
+    from memetic_psp.landscape import FunnelScan
+
+    # A perfect funnel: energy rises monotonically with distance from the native structure.
+    rmsd = np.linspace(1.0, 9.0, 40)
+    scan = FunnelScan(rmsd=rmsd, energy=rmsd * 10.0, minimised=True)
+    assert scan.correlation() == pytest.approx(1.0, abs=1e-9)
+
+    # A landscape that tells the search nothing has no correlation either way.
+    flat = FunnelScan(rmsd=rmsd, energy=np.zeros_like(rmsd) + 5.0, minimised=True)
+    assert np.isnan(flat.correlation()) or abs(flat.correlation()) < 1e-9
+
+
+def test_funnel_and_slice_figures_are_written(tmp_path):
+    from memetic_psp.landscape import FunnelScan, Slice
+    from memetic_psp.plots import energy_slice, funnel
+
+    rng = np.random.default_rng(0)
+    scan = FunnelScan(rmsd=rng.uniform(2, 9, 60), energy=rng.normal(-570, 10, 60), minimised=True)
+    assert funnel(scan, tmp_path / "f.png", log=False).exists()
+    assert funnel(scan, tmp_path / "flog.png").exists()
+
+    grid = np.arange(-180.0, 180.0, 30.0)
+    values = rng.normal(100, 10, (grid.size, grid.size))
+    sl = Slice(residue=3, phi=grid, psi=grid, energy=values, reference=120.0)
+    assert energy_slice(sl, tmp_path / "s.png", apl_mode=(-60.0, -45.0)).exists()
+    # The slice knows where its own lowest point is, which the figure marks.
+    phi, psi, best = sl.minimum
+    assert best == values.min()
+    assert phi in grid and psi in grid

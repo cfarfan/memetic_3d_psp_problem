@@ -35,6 +35,26 @@ the native fold is good when it is given real bond geometry. What the table indi
 representation costs around 1165 kcal/mol in vacuum relative to the experimental structure, which
 is far more than the difference between a good fold and a mediocre one.
 
+Looking at the landscape directly says the same thing more precisely. Sampling 200
+conformations from the APLs, minimising each by gradient descent and plotting energy against
+distance from the native structure (`figures/funnel-converged.png`) gives a funnel, but a very
+shallow one:
+
+| distance from native | structures | median energy |
+|---|---|---|
+| under 4 A | 41 | -574.2 |
+| over 6 A | 77 | -567.4 |
+
+The tilt is real and in the right direction - rank correlation +0.41 over the 176 samples that
+converged - but it is 6.8 kcal/mol across the whole range, against 13.0 kcal/mol of scatter
+between structures at the same distance. The signal is half the noise. A search following this
+gradient is reading a slope it cannot distinguish from the roughness it is walking over, which is
+why a single 4.46 angstrom structure can beat a 2.15 angstrom one while the population as a whole
+still drifts the right way.
+
+Without the minimisation there is no signal at all: the raw samples correlate -0.20, slightly the
+wrong way, because unrelaxed side-chain clashes dominate everything the backbone does.
+
 Where that points. Either score something that tolerates idealised geometry - the knowledge-based
 alternative, which is what PyRosetta's ref2015 and the learned potentials of section 3 are for -
 or relax each candidate before scoring it, which the backend can now do and which is what the
