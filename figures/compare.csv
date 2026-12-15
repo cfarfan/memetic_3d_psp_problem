@@ -1,0 +1,4 @@
+run,jump_factor,best_energy_kcal_mol,ca_rmsd_angstrom,generations,evaluations
+1L2Y-f0.22,0.22,779.58,6.19,57,2503727
+1L2Y-f0.85,0.85,730.36,6.28,57,2505279
+1L2Y-f0.92,0.92,692.68,4.46,57,2511979

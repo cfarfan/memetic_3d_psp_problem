@@ -103,7 +103,7 @@ straightforward to test: score per-region and combine, or switch scorer by the s
 of the region under modification. The honest first step is to measure whether the two force fields
 actually disagree by motif on this test set, before building anything on the assumption.
 
-## 7. The jump radius dies long before the run does
+## 7. The jump radius dies long before the run does (measured)
 
 Found while running the rebuilt code, not stated in the thesis. The APL jump is the only operator
 that can move a residue to a distant region of the Ramachandran plot: local search anneals inside
@@ -120,16 +120,33 @@ run, no operator can move a residue more than half a degree, and the population 
 within the basins it reached in its first half-minute of search. Restarts reset the radius, which
 is probably why the algorithm kept improving at all.
 
-A truncated run on 1L2Y with the real tables is consistent with this. The best energy falls from
-1723 to 754 over the first 16 generations, while the radius is still above 8 degrees, and then
-moves only from 754 to 734 across the next 23 generations. The population mean flattens at the
-same point. One run is not evidence of a cause, but it is the shape the argument predicts.
+A first experiment says the schedule matters, and in the direction the argument predicted. Three
+runs on 1L2Y, same seed, same budget of 2.5 million energy evaluations, differing only in the
+decay factor. The factors were chosen so that the jump switches off at about 5, 50 and 95 percent
+of the budget: copying the thesis constant into a short run would have tested a far more generous
+schedule than the thesis itself ever ran, since 0.85 switches off at generation 28 of a run that
+lasted 800 to 3800.
 
-This is worth measuring rather than assuming: the schedule may be doing useful annealing, or it
-may be the reason the thesis results sit close to the representation floor. The experiment is
-cheap now - the same run, varying `jump_factor` over something like 0.85, 0.95, 0.99, and a
-schedule tied to the restart clock rather than the generation counter - and it would say whether
-the 2.5 angstrom plateau of chapter 5 is a limit of the energy function or of the search.
+| decay factor | exploring until | best energy (kcal/mol) | CA-RMSD (angstrom) |
+|---|---|---|---|
+| 0.22 | 5% of the budget | 779.58 | 6.19 |
+| 0.85 (the thesis constant) | 50% | 730.36 | 6.28 |
+| 0.92 | 95% | **692.68** | **4.46** |
+
+No arm restarted, so the radius decayed monotonically in each and nothing reset it. The ordering
+is not only in the final numbers: the three curves separate at about 0.5 million evaluations and
+never cross again (`figures/compare.png`).
+
+What this does not establish. It is one seed per arm, where the thesis used ten runs per protein,
+so the energy gaps could be luck; the RMSD column is weaker still, since 0.22 beats 0.85 there
+while losing on energy by 49 kcal/mol, which is what noise looks like. And every arm is far from
+folded: 1L2Y sits near +700 kcal/mol where the thesis reported -261.90, at 4.5 to 6.2 angstrom
+against its 2.26. A budget of 2.5 million evaluations is roughly 3 percent of a thesis-length run,
+which also means this says nothing about a schedule that pays off late.
+
+The follow-up worth running: several seeds per arm at a longer budget, and a schedule tied to the
+restart clock rather than the generation counter, so that exploration returns when the population
+stops improving instead of expiring on a fixed timetable.
 
 ## 8. Real parallelism and scale
 
