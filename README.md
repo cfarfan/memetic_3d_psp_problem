@@ -18,8 +18,10 @@ Under active rewrite. The 2015 code is kept for reference only and is not expect
 | Backbone geometry and torsion extraction | rewritten, tested |
 | Secondary-structure assignment (in-process DSSP) | rewritten, tested |
 | APL build pipeline from the PDB | rewritten, needs a full run |
-| Search operators, population, engine | not yet ported |
-| Energy backends | not yet ported |
+| Search operators (crossover, local search, mutation) | rewritten, tested |
+| Population, pockets, ternary tree, propagation | rewritten, tested |
+| Generational engine with restarts | rewritten, tested |
+| Energy backends | interface and surrogate only; OpenMM/AMBER next |
 | Analysis and experiment harness | not yet ported |
 
 ## Layout
@@ -31,6 +33,11 @@ src/memetic_psp/     the package being built
   dssp.py            Kabsch-Sander secondary-structure assignment (STRIDE alphabet)
   apl.py             APL tables, sampling, and the specificity fallback chain
   apl_build.py       build APL tables from PDB entries; save/load them
+  conformation.py    the solution representation: per-residue torsions and circular distance
+  operators.py       crossover, mutation, APL sampling, simulated-annealing local search
+  population.py      agents, the four pocket rules, the ternary tree, upward propagation
+  engine.py          the generational memetic algorithm with adaptive restarts
+  energy/            the backend protocol and an analytic surrogate for tests
 tests/               pytest suite; runs without any structure-prediction toolkit installed
 legacy/              the 2015 implementations, unchanged
   amber_sequential/  NAB + AmberTools, the version the thesis results come from
@@ -85,6 +92,15 @@ Documented so the published results stay interpretable:
 - **Seeded, explicit randomness.** The original reseeded from the OS inside its inner loops, so no
   run could be repeated.
 - **Secondary structure assigned in-process** rather than by calling the STRIDE binary.
+- **The thesis pocket-insertion rules are implemented as specified.** The 2015 code used a single
+  ad-hoc loop with a diversity threshold of `6 * len(sequence)` degrees, which for a 20-residue
+  protein demands 120 degrees of mean per-residue distance and so is almost never satisfied.
+- **Local search confines each angle to the one-degree APL cell it starts in**, as chapter 3
+  specifies. The original bounded the walk by `point_center(backup) +/- 0.5`, a window whose
+  direction depends on the sign of the angle, so the search drifted asymmetrically.
+- **The engine is generational and synchronous**, as the thesis specifies. The PyRosetta port ran
+  one thread per agent exchanging solutions through queues, which is a different algorithm; an
+  asynchronous island engine belongs beside this one, not in place of it.
 
 ## Thesis
 

@@ -1,0 +1,19 @@
+"""Energy backends.
+
+The search only needs a function from a conformation to a number, so the backend sits behind a
+protocol. That keeps the algorithm testable without any structure-prediction toolkit installed,
+and makes the chapter-6 proposal of combining force fields a matter of adding a backend.
+
+Backends:
+
+* ``MockEnergy`` - a cheap analytic surrogate, for tests and for timing the search itself.
+* ``openmm`` - AMBER force field with implicit solvent, the closest match to the thesis.
+* ``pyrosetta`` - knowledge-based scoring, for comparison.
+"""
+
+from __future__ import annotations
+
+from .base import EnergyFunction, EnergyReport
+from .mock import MockEnergy
+
+__all__ = ["EnergyFunction", "EnergyReport", "MockEnergy"]
