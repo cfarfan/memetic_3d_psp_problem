@@ -152,6 +152,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             output,
             native_ca_trace=native_ca(structure_path) if structure_path else None,
             refiner=refiner,
+            native_structure=structure_path,
         )
     finally:
         if refiner is not None:
@@ -161,6 +162,12 @@ def cmd_run(args: argparse.Namespace) -> int:
         f"{result.evaluations} evaluations in {result.seconds:.1f}s"
         + (f", CA-RMSD {result.rmsd_ca:.2f} A" if result.rmsd_ca is not None else "")
     )
+    if result.reference is not None and result.best_relaxed_energy is not None:
+        print(
+            f"  side chains relaxed: this run {result.best_relaxed_energy:.2f}"
+            f" vs native backbone {result.reference['relaxed_energy']:.2f} {energy.units}"
+            f" (at {result.reference['rmsd_ca_angstrom']:.2f} A)"
+        )
     return 0
 
 

@@ -61,6 +61,18 @@ uv run ruff check .      # lint
 uv run ruff format .     # format
 ```
 
+## A result worth knowing before you run anything
+
+On 1L2Y, with side chains relaxed and the backbone frozen so that only the fold differs, the
+energy function prefers a structure 4.46 angstroms from the native one (-655.1 kcal/mol, GBn2) to
+the native backbone expressed in the same representation (-428.3 at 2.15 angstroms). The
+experimental coordinates themselves score -623.9, so the force field is not the problem; the
+combination of idealised bond geometry and unrelaxed scoring is. The search is working. What it is
+being sent toward is not the native fold. See section 0 of [FUTURE-WORK.md](FUTURE-WORK.md).
+
+Every run therefore reports the native backbone's energy in the same representation beside its own
+result, so a number is never left without the one thing that makes it readable.
+
 ## Running
 
 ```bash

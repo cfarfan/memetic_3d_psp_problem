@@ -3,6 +3,47 @@
 Research directions for the continuation of the thesis, with the reasoning behind each. Ordered
 roughly by value per unit of effort. Chapter references point at the 2015 document in `thesis/`.
 
+## 0. The energy function does not rank the native fold first (measured)
+
+This is the finding that reorders the rest of the list. Measured on 1L2Y, with every structure
+scored the same way: side chains minimised with the backbone frozen, so that only the backbone
+fold differs and a single bad rotamer cannot decide the comparison.
+
+| structure | CA-RMSD | vacuum | GBn2 |
+|---|---|---|---|
+| experimental coordinates | 0.00 A | -359.0 | -623.9 |
+| native phi/psi on ideal geometry | 2.15 A | +805.6 | -428.3 |
+| a search result | 4.46 A | **+558.4** | **-655.1** |
+
+The like-for-like comparison is the second and third rows: both are built by the same code from
+torsions on ideal bond geometry, which is the only thing the search can express. Within that
+representation the energy function prefers the structure that is 4.46 angstroms from the native
+one to the structure that is 2.15 angstroms from it, by 247 kcal/mol in vacuum and 227 in implicit
+solvent. A two-generation run, barely better than random, already scores 646.85 against the native
+backbone's 805.64.
+
+So the search is not what is holding the method back. It is finding low-energy structures
+faithfully; the minimum it is being sent toward is not the native fold. Improving the search - the
+jump radius in section 7, a better crossover, more generations - can only find more of what this
+function rewards.
+
+Two things this does not say. It is one protein, and 1L2Y is a 20-residue peptide held together
+by a single tryptophan cage, which is not representative. And it does not indict AMBER: the
+experimental coordinates score far better than either built structure, so the force field knows
+the native fold is good when it is given real bond geometry. What the table indicts is the pair of
+"torsions on ideal geometry" and "a physics force field scored without relaxation": the
+representation costs around 1165 kcal/mol in vacuum relative to the experimental structure, which
+is far more than the difference between a good fold and a mediocre one.
+
+Where that points. Either score something that tolerates idealised geometry - the knowledge-based
+alternative, which is what PyRosetta's ref2015 and the learned potentials of section 3 are for -
+or relax each candidate before scoring it, which the backend can now do and which is what the
+local search in a memetic algorithm is supposed to be. The thesis's own NAB code never minimised:
+`calculate_energy` is a single `mme_rattle` call, in vacuum, with the GB line commented out. That
+choice, not the search, is the first thing to revisit. Measuring it needs the run harness that now
+exists: same budget, same seeds, scoring with and without relaxation, and with ref2015 beside
+AMBER.
+
 ## 1. Use a predicted secondary structure, not the native one
 
 **The problem.** `legacy/amber_sequential/run_experiments.py` runs STRIDE on the *experimental* PDB

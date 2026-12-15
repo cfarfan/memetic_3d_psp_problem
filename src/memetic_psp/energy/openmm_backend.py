@@ -113,6 +113,8 @@ class OpenMMEnergy:
         self._since_rebuild = 0
         self.rebuild_interval = 500
         self.incremental_limit = 6
+        # Built on first use by relax_side_chains, which needs its own frozen-backbone copy.
+        self._relax_system = None
 
     @property
     def report(self) -> EnergyReport:
@@ -122,6 +124,51 @@ class OpenMMEnergy:
     def constrained_torsions(self) -> list[tuple[int, int]]:
         """Torsions the driver cannot rotate, as (residue, angle) pairs: proline rings."""
         return [(spec.residue, spec.angle) for spec in self.driver.constrained]
+
+    # Backbone atom names. Freezing these leaves exactly the side-chain degrees of freedom free.
+    BACKBONE_ATOMS = frozenset(
+        {"N", "CA", "C", "O", "H", "HA", "HA2", "HA3", "OXT", "H1", "H2", "H3"}
+    )
+
+    def relax_side_chains(
+        self, conformation: Conformation, max_iterations: int = 1000
+    ) -> tuple[float, np.ndarray]:
+        """Minimise with every backbone atom frozen, returning (energy, coordinates).
+
+        The search sets phi and psi but never the side-chain torsions, which are randomised once
+        and left there. A single bad rotamer can put two atoms within a quarter of an angstrom and
+        send the energy past 1e12, which says nothing about the backbone fold being scored. This
+        relaxes that noise away while leaving the fold exactly as it was, so two backbones can be
+        compared on their own merits.
+
+        It is a diagnostic, not part of the search: it costs about a second and moves atoms the
+        conformation does not represent.
+        """
+        import openmm
+        import openmm.unit as unit
+
+        coordinates = self.coordinates(conformation)
+        if self._relax_system is None:
+            # A copy: zeroing masses on the live system would freeze the search's own context.
+            self._relax_system = openmm.XmlSerializer.deserialize(
+                openmm.XmlSerializer.serialize(self.system)
+            )
+            for atom in self.topology.atoms():
+                if atom.name in self.BACKBONE_ATOMS:
+                    self._relax_system.setParticleMass(atom.index, 0.0)
+
+        context = openmm.Context(
+            self._relax_system,
+            openmm.VerletIntegrator(0.001),
+            openmm.Platform.getPlatformByName("CPU"),
+            {"Threads": "1"},
+        )
+        context.setPositions(coordinates)
+        openmm.LocalEnergyMinimizer.minimize(context, maxIterations=max_iterations)
+        state = context.getState(getPositions=True, getEnergy=True)
+        energy = state.getPotentialEnergy().value_in_unit(unit.kilocalorie_per_mole)
+        positions = np.array(state.getPositions().value_in_unit(unit.nanometer))
+        return float(energy), positions
 
     def reset_cache(self) -> None:
         """Drop the incremental coordinate cache, so the next evaluation rebuilds from scratch.

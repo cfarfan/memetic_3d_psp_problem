@@ -8,6 +8,7 @@ import platform
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -33,6 +34,8 @@ class RunResult:
     seconds: float
     rmsd_ca: float | None
     output_dir: Path
+    best_relaxed_energy: float | None = None
+    reference: dict[str, Any] | None = None
 
 
 def load_library(path: Path, min_observations: int = 50) -> APLLibrary:
@@ -71,6 +74,32 @@ def native_ca(path: Path) -> np.ndarray:
     return chains_from_structure(str(path))[0].ca
 
 
+def native_reference(structure_path: Path, energy, native_ca_trace: np.ndarray) -> dict[str, Any]:
+    """Score the native backbone inside the search's own representation.
+
+    A run's best energy means little on its own: it cannot be compared with the thesis's NAB
+    numbers, which came from a different force field and implementation. What it can be compared
+    with is the native fold expressed the same way the search expresses everything - native phi
+    and psi applied to ideal bond geometry - which is the best the representation can do. If the
+    search beats that number while sitting further from the native structure, the limit is the
+    energy function, not the search.
+    """
+    from .analysis import ca_rmsd_to_native
+
+    conformation = conformation_from_structure(structure_path, energy)
+    raw = float(energy(conformation))
+    relaxed, coordinates = energy.relax_side_chains(conformation)
+    return {
+        "raw_energy": raw,
+        "relaxed_energy": relaxed,
+        "rmsd_ca_angstrom": ca_rmsd_to_native(energy.topology, coordinates, native_ca_trace),
+        "note": (
+            "native phi/psi on ideal geometry, side chains relaxed with the backbone frozen; "
+            "the representation's floor, not the experimental structure's energy"
+        ),
+    }
+
+
 def execute(
     target: Target,
     library: APLLibrary,
@@ -79,6 +108,7 @@ def execute(
     output_dir: Path,
     native_ca_trace: np.ndarray | None = None,
     refiner=None,
+    native_structure: Path | None = None,
 ) -> RunResult:
     """Run the search, logging each generation, and write the results to ``output_dir``."""
     from .analysis import ca_rmsd_to_native
@@ -113,6 +143,14 @@ def execute(
                 energy.topology, energy.coordinates(best), native_ca_trace
             )
 
+    reference: dict[str, Any] | None = None
+    best_relaxed: float | None = None
+    if best is not None and hasattr(energy, "relax_side_chains"):
+        # Like for like: the search's own best, with the same side-chain noise taken out.
+        best_relaxed, _ = energy.relax_side_chains(best)
+        if native_structure is not None and native_ca_trace is not None:
+            reference = native_reference(native_structure, energy, native_ca_trace)
+
     result = RunResult(
         target=target.name,
         best_energy=float("nan") if best is None else best.require_energy(),
@@ -122,6 +160,8 @@ def execute(
         seconds=elapsed,
         rmsd_ca=rmsd_value,
         output_dir=output_dir,
+        best_relaxed_energy=best_relaxed,
+        reference=reference,
     )
     _write_summary(result, target, config, energy, output_dir)
     return result
@@ -146,6 +186,8 @@ def _write_summary(
             "evaluations": result.evaluations,
             "restarts": result.restarts,
             "seconds": result.seconds,
+            "best_relaxed_energy": result.best_relaxed_energy,
+            "native_reference": result.reference,
             "evaluations_per_second": (
                 result.evaluations / result.seconds if result.seconds else None
             ),

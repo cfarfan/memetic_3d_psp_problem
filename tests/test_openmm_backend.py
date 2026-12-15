@@ -161,3 +161,38 @@ def test_writing_a_pdb_produces_a_readable_structure(energy, target, tmp_path):
 
 def test_proline_torsions_are_reported_as_constrained(energy):
     assert (SEQUENCE.index("P"), PHI) in energy.constrained_torsions
+
+
+def test_relaxing_side_chains_leaves_the_backbone_where_it_was(target):
+    energy = OpenMMEnergy(target, energy_ceiling=None)
+    conformation = extended(len(target))
+    before = energy.coordinates(conformation).copy()
+    _, after = energy.relax_side_chains(conformation, max_iterations=100)
+
+    backbone = [
+        atom.index for atom in energy.topology.atoms() if atom.name in OpenMMEnergy.BACKBONE_ATOMS
+    ]
+    # Frozen atoms must not move at all: the point is to compare two backbones, not to change one.
+    assert np.allclose(before[backbone], after[backbone], atol=1e-9)
+    assert not np.allclose(before, after, atol=1e-9)
+
+
+def test_relaxing_side_chains_lowers_the_energy(target):
+    energy = OpenMMEnergy(target, energy_ceiling=None)
+    conformation = extended(len(target))
+    relaxed, _ = energy.relax_side_chains(conformation, max_iterations=200)
+    assert relaxed < energy(conformation)
+
+
+def test_relaxation_does_not_disturb_the_search_context(target):
+    # It builds its own frozen copy; zeroing masses on the live system would freeze the search.
+    energy = OpenMMEnergy(target, energy_ceiling=None)
+    conformation = extended(len(target))
+    before = energy(conformation)
+    energy.relax_side_chains(conformation, max_iterations=50)
+    assert energy(conformation) == before
+    assert any(
+        energy.system.getParticleMass(atom.index)._value > 0
+        for atom in energy.topology.atoms()
+        if atom.name in OpenMMEnergy.BACKBONE_ATOMS
+    )
