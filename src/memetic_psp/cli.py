@@ -159,6 +159,33 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_plot(args: argparse.Namespace) -> int:
+    from .apl_build import load as load_tables
+    from .plots import convergence, generations_table, ramachandran, read_generations
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    made = []
+    if args.run is not None:
+        records = read_generations(args.run / "generations.jsonl")
+        for dark in (False, True):
+            suffix = "-dark" if dark else ""
+            made.append(convergence(records, args.out / f"convergence{suffix}.png", dark=dark))
+        table = args.out / "convergence.csv"
+        table.write_text(generations_table(records) + "\n")
+        made.append(table)
+    if args.apl is not None:
+        tables = load_tables(args.apl)
+        for key in args.keys:
+            if key not in tables:
+                print(f"no table for {key}", file=sys.stderr)
+                continue
+            name = key.replace(":", "-")
+            made.append(ramachandran(tables[key], key, args.out / f"rama-{name}.png"))
+    for path in made:
+        print(path)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="memetic-psp", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -216,6 +243,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="processes for the refinement step; 1 keeps it in this process",
     )
     run.set_defaults(func=cmd_run)
+
+    plot = sub.add_parser("plot", help="draw figures from a run or from the APL tables")
+    plot.add_argument("--run", type=Path, help="a results directory holding generations.jsonl")
+    plot.add_argument("--apl", type=Path, help="an APL file, for Ramachandran histograms")
+    plot.add_argument("--keys", nargs="*", default=["1:AH", "1:GC", "1:PC"])
+    plot.add_argument("--out", type=Path, default=Path("figures"))
+    plot.set_defaults(func=cmd_plot)
 
     assign = sub.add_parser("assign", help="print sequence and secondary structure of a structure")
     assign.add_argument("structure", help="a PDB ID or a local PDB/mmCIF path")
