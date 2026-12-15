@@ -34,3 +34,31 @@ thesis/references-local/
 *.synctex.gz
 *.fdb_latexmk
 *.fls
+
+# Figures reproduced from textbooks and papers in the thesis, cited in their captions.
+# They remain on disk so the document still builds locally, but they are third-party
+# copyrighted material and are not redistributed here. See thesis/README.md.
+thesis/images/beta.png
+thesis/images/folding.png
+thesis/images/helix.png
+thesis/images/hidrobond.png
+thesis/images/phipsi.png
+thesis/images/protein_lg.jpg
+thesis/images/rama-plot.jpg
+thesis/images/rmc-proline.png
+thesis/images/terciaria.png
+thesis/images/turn.png
+thesis/images/vanderwaals.png
+thesis/images/alpha-helix.jpg
+thesis/images/beta-sheets.jpg
+thesis/images/glicina.png
+thesis/images/h-bond.jpg
+thesis/images/h-bond.png
+thesis/images/loop.jpg
+thesis/images/phi-psi.gif
+thesis/images/phi-psi.png
+thesis/images/protein-folding.jpg
+thesis/images/protein-folding.png
+thesis/images/structures-protein.png
+thesis/images/ter-struct.jpg
+thesis/images/vanderwaal.jpg

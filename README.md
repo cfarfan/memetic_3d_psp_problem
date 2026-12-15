@@ -108,6 +108,35 @@ Documented so the published results stay interpretable:
 - `thesis/references-local/` (gitignored) is where the third-party papers used while writing are
   kept on disk. They are copyrighted and are not redistributed here.
 
-## License
+## Licence and scope
 
-Not yet chosen.
+The code is under the [MIT licence](LICENSE): `src/`, `tests/`, and the build configuration, plus
+the 2015 implementations in `legacy/` as the author's own work.
+
+Not covered by that licence:
+
+- **The thesis document** (`thesis/`) - text, own figures and the submitted report remain the
+  author's, all rights reserved. See [`thesis/README.md`](thesis/README.md).
+- **Third-party figures** reproduced in the thesis with citation. These are excluded from version
+  control rather than redistributed, so a clone does not build the document until they are
+  obtained from their original sources.
+- **Experimental structures and derived histograms.** Nothing from the PDB is committed; the APL
+  tables are rebuilt locally from entries downloaded at build time.
+
+One caveat worth settling before relying on the licence: the thesis was carried out at the
+Universidad de Santiago de Chile with FONDECYT support, and institutional rules may bear on who
+holds rights over software produced in that context. Chilean copyright law (Ley 17.336) vests
+copyright in the author, and students are not employees, but USACH's Reglamento de Propiedad
+Intelectual and the grant's own terms should be checked, and the project's principal investigator
+asked to confirm, before treating the licence over `legacy/` as settled. The rewrite in `src/` was
+written from the published method and is unambiguously the author's own.
+
+## Acknowledgements
+
+Thesis carried out at the Departamento de Ingeniería Informática, Universidad de Santiago de Chile,
+advised by Mario Inostroza-Ponta and co-advised by Marcio Dorn (UFRGS), with FONDECYT support.
+
+The angle-probability-list approach follows Dorn and collaborators; the ternary-tree agent
+population follows Buriol and collaborators. Both are cited in the thesis. This repository
+reimplements those published methods and carries no code or data from either group: the APL
+tables are regenerated from the Protein Data Bank by the pipeline in `src/memetic_psp/apl_build.py`.
