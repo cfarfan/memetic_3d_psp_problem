@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -196,6 +197,17 @@ class TorsionDriver:
         self._by_residue = self._atom_index(topology)
         self.specs = self._build_specs()
         self.constrained = [spec for spec in self.specs if spec.constrained]
+        self._spec_atoms = np.array([spec.atoms for spec in self.specs])
+        self._spec_residues = np.array([spec.residue for spec in self.specs])
+        self._spec_angles = np.array([spec.angle for spec in self.specs])
+        # Most moving sets are contiguous runs of atom indices; those can be rotated as a view.
+        self._moving_slices: list[slice | None] = [
+            slice(int(spec.moving[0]), int(spec.moving[-1]) + 1)
+            if spec.moving.size
+            and np.array_equal(spec.moving, np.arange(spec.moving[0], spec.moving[-1] + 1))
+            else None
+            for spec in self.specs
+        ]
 
     # -- topology analysis ---------------------------------------------------------------
 
@@ -286,18 +298,43 @@ class TorsionDriver:
         if abs(delta) > 1e-9:
             _rotate(coords, spec.axis, spec.moving, delta)
 
-    def apply(self, coords: np.ndarray, conformation: Conformation) -> np.ndarray:
-        """Return a copy of ``coords`` with every free torsion set to its target value."""
+    def torsion_values(self, coords: np.ndarray) -> np.ndarray:
+        """Every spec's torsion value, in degrees, in one vectorised measurement."""
+        atoms = self._spec_atoms
+        return np.asarray(
+            dihedral_deg(
+                coords[atoms[:, 0]], coords[atoms[:, 1]], coords[atoms[:, 2]], coords[atoms[:, 3]]
+            )
+        )
+
+    def apply(
+        self,
+        coords: np.ndarray,
+        conformation: Conformation,
+        current: np.ndarray | None = None,
+    ) -> np.ndarray:
+        """Return a copy of ``coords`` with every free torsion set to its target value.
+
+        ``current`` is ``coords``'s own torsion values, which the caller can measure once and
+        reuse for every rebuild from the same reference. It is not an approximation: rotating
+        about one torsion's axis moves the atoms defining every other torsion rigidly, so no
+        rotation here changes any value in it. Measuring them again each time was most of the
+        cost of a rebuild.
+        """
         updated = np.array(coords, dtype=float, copy=True)
-        for spec in self.specs:
-            if spec.constrained:
+        buffer = np.empty((3, 3))
+        if current is None:
+            current = self.torsion_values(coords)
+        targets = conformation.angles[self._spec_residues, self._spec_angles]
+        for index, spec in enumerate(self.specs):
+            if spec.constrained or not spec.moving.size:
                 continue
-            target = float(conformation.angles[spec.residue, spec.angle])
+            target = targets[index]
             if not np.isfinite(target):
                 continue  # unset: keep the value the builder produced
-            delta = target - self.measure(updated, spec)
-            if abs(delta) > 1e-9 and spec.moving.size:
-                _rotate(updated, spec.axis, spec.moving, delta)
+            delta = target - current[index]
+            if abs(delta) > 1e-9:
+                _rotate(updated, spec.axis, spec.moving, delta, self._moving_slices[index], buffer)
         return updated
 
     def read(self, coords: np.ndarray, length: int) -> Conformation:
@@ -308,21 +345,57 @@ class TorsionDriver:
         return conformation
 
 
-def _rotate(coords: np.ndarray, axis: tuple[int, int], moving: np.ndarray, degrees: float) -> None:
-    """Rotate ``moving`` atoms about the axis through two atoms, in place (Rodrigues' formula)."""
+def _rotation_matrix(unit_axis: np.ndarray, degrees: float, out: np.ndarray) -> np.ndarray:
+    """Write Rodrigues' formula into ``out`` as a 3x3 matrix, using scalar arithmetic.
+
+    The matrix form matters for speed: the moving atoms are then one matrix product rather than
+    four array expressions. Filling a preallocated buffer element by element matters too, because
+    on arrays this small NumPy's per-call overhead is most of the cost, and building a 3x3 from a
+    nested Python list is one of the more expensive calls available.
+    """
+    theta = math.radians(degrees)
+    cos_t, sin_t = math.cos(theta), math.sin(theta)
+    x, y, z = float(unit_axis[0]), float(unit_axis[1]), float(unit_axis[2])
+    one = 1.0 - cos_t
+    xs, ys, zs = x * sin_t, y * sin_t, z * sin_t
+    out[0, 0] = cos_t + x * x * one
+    out[0, 1] = x * y * one - zs
+    out[0, 2] = x * z * one + ys
+    out[1, 0] = y * x * one + zs
+    out[1, 1] = cos_t + y * y * one
+    out[1, 2] = y * z * one - xs
+    out[2, 0] = z * x * one - ys
+    out[2, 1] = z * y * one + xs
+    out[2, 2] = cos_t + z * z * one
+    return out
+
+
+def _rotate(
+    coords: np.ndarray,
+    axis: tuple[int, int],
+    moving: np.ndarray,
+    degrees: float,
+    moving_slice: slice | None = None,
+    buffer: np.ndarray | None = None,
+) -> None:
+    """Rotate ``moving`` atoms about the axis through two atoms, in place (Rodrigues' formula).
+
+    ``moving_slice`` is the same atoms expressed as a contiguous range where one exists, which
+    lets the rotation read and write a view instead of gathering and scattering a copy.
+    """
     origin = coords[axis[0]]
     direction = coords[axis[1]] - origin
-    norm = np.linalg.norm(direction)
+    norm = math.sqrt(float(direction @ direction))
     if norm < 1e-12:
         return
-    unit_axis = direction / norm
-    theta = np.radians(degrees)
-    cos_t, sin_t = np.cos(theta), np.sin(theta)
-
-    relative = coords[moving] - origin
-    coords[moving] = (
-        origin
-        + relative * cos_t
-        + np.cross(unit_axis, relative) * sin_t
-        + np.outer(relative @ unit_axis, unit_axis) * (1.0 - cos_t)
+    rotation = _rotation_matrix(
+        direction / norm, degrees, np.empty((3, 3)) if buffer is None else buffer
     )
+    if moving_slice is not None:
+        block = coords[moving_slice]
+        np.subtract(block, origin, out=block)
+        # The transpose is a view; matmul writes straight back into the block.
+        np.matmul(block, rotation.T, out=block)
+        np.add(block, origin, out=block)
+    else:
+        coords[moving] = (coords[moving] - origin) @ rotation.T + origin

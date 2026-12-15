@@ -66,7 +66,7 @@ def _refine_task(
     payload: tuple[int, np.ndarray, int, int, float, dict[str, Any]],
 ) -> tuple[int, np.ndarray, float, int]:  # pragma: no cover - runs in a subprocess
     """Local search and mutation for one agent, in a worker process."""
-    from .operators import SearchParams, local_search, mutate
+    from .operators import SearchParams, gradient_local_search, local_search, mutate
 
     agent_id, angles, seed, generation, jump_radius, params_fields = payload
     params = SearchParams(**params_fields)
@@ -77,7 +77,8 @@ def _refine_task(
     before = energy.report.evaluations
 
     conformation = Conformation(angles=angles.copy())
-    local_search(
+    refine = gradient_local_search if params.refinement == "gradient" else local_search
+    refine(
         conformation,
         _WORKER["library"],
         _WORKER["target"],

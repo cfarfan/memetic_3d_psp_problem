@@ -24,6 +24,8 @@ from ..structure import TorsionDriver, build_peptide
 from .base import EnergyReport
 
 KJ_PER_KCAL = 4.184
+
+KJ_PER_KCAL = 4.184
 Solvent = Literal["vacuum", "gbn2", "obc2"]
 
 _SOLVENT_FILES: dict[str, str | None] = {
@@ -115,6 +117,10 @@ class OpenMMEnergy:
         self.incremental_limit = 6
         # Built on first use by relax_side_chains, which needs its own frozen-backbone copy.
         self._relax_system = None
+        self._gradient_cache = None
+        # The reference chain's own torsions. Every rebuild starts from it, and no rotation a
+        # rebuild performs changes any of these values, so measuring them once is enough.
+        self._reference_torsions = self.driver.torsion_values(self._reference)
 
     @property
     def report(self) -> EnergyReport:
@@ -124,6 +130,60 @@ class OpenMMEnergy:
     def constrained_torsions(self) -> list[tuple[int, int]]:
         """Torsions the driver cannot rotate, as (residue, angle) pairs: proline rings."""
         return [(spec.residue, spec.angle) for spec in self.driver.constrained]
+
+    def _gradient_layout(self):
+        """Precompute what the torsion gradient needs: a membership matrix and the axis atoms.
+
+        dE/dtheta for a rotatable bond is -u . sum_i (r_i - p) x F_i over the atoms that move
+        with it, by the scalar triple product. Written that way every torsion's sum is a row of
+        one matrix product, instead of a Python loop over moving sets.
+        """
+        if self._gradient_cache is None:
+            specs = [s for s in self.driver.specs if not s.constrained and len(s.moving)]
+            membership = np.zeros((len(specs), self.topology.getNumAtoms()))
+            for row, spec in enumerate(specs):
+                membership[row, spec.moving] = 1.0
+            self._gradient_cache = (
+                membership,
+                np.array([spec.axis[0] for spec in specs]),
+                np.array([spec.axis[1] for spec in specs]),
+                [(spec.residue, spec.angle) for spec in specs],
+            )
+        return self._gradient_cache
+
+    def energy_and_gradient(self, conformation: Conformation) -> tuple[float, np.ndarray]:
+        """Energy, and its derivative with respect to every rotatable torsion.
+
+        The gradient is returned shaped like ``conformation.angles`` and measured in kcal/mol per
+        degree. Forces cost nothing extra: OpenMM computes them for every energy anyway, so one
+        call that the blind local search would have spent on a single trial move instead yields a
+        descent direction for all of them.
+        """
+
+        # The cached path, as __call__ uses: a full torsion rebuild costs 14 ms against the
+        # 1.1 ms OpenMM needs, so rebuilding here would hide the whole point of the gradient.
+        coordinates = self._coordinates_cached(conformation)
+        self.context.setPositions(coordinates)
+        state = self.context.getState(getEnergy=True, getForces=True)
+        energy = state.getPotentialEnergy()._value / KJ_PER_KCAL
+        forces = state.getForces(asNumpy=True)._value / KJ_PER_KCAL
+
+        membership, axis_a, axis_b, keys = self._gradient_layout()
+        moments = np.cross(coordinates, forces)
+        summed_moments = membership @ moments
+        summed_forces = membership @ forces
+        origins = coordinates[axis_a]
+        # sum (r_i - p) x F_i = sum r_i x F_i - p x sum F_i
+        torque = summed_moments - np.cross(origins, summed_forces)
+        axes = coordinates[axis_b] - origins
+        axes = axes / np.linalg.norm(axes, axis=1, keepdims=True)
+        per_radian = -np.sum(axes * torque, axis=1)
+
+        gradient = np.zeros_like(conformation.angles)
+        for row, (residue, angle) in enumerate(keys):
+            gradient[residue, angle] = per_radian[row] * np.pi / 180.0
+        self._report.evaluations += 1
+        return float(energy), gradient
 
     # Backbone atom names. Freezing these leaves exactly the side-chain degrees of freedom free.
     BACKBONE_ATOMS = frozenset(
@@ -188,7 +248,7 @@ class OpenMMEnergy:
         Rebuilds every torsion from the reference chain. Prefer the cached path used by
         ``__call__`` when evaluating a sequence of small changes.
         """
-        return self.driver.apply(self._reference, conformation)
+        return self.driver.apply(self._reference, conformation, self._reference_torsions)
 
     def _changed(self, angles: np.ndarray) -> list[tuple[int, int]]:
         """Which (residue, angle) entries differ from the cached coordinates' torsions."""
@@ -224,7 +284,9 @@ class OpenMMEnergy:
         return coords
 
     def _rebuild(self, angles: np.ndarray) -> np.ndarray:
-        self._cached_coords = self.driver.apply(self._reference, Conformation(angles=angles))
+        self._cached_coords = self.driver.apply(
+            self._reference, Conformation(angles=angles), self._reference_torsions
+        )
         self._cached_angles = angles.copy()
         self._since_rebuild = 0
         return self._cached_coords

@@ -155,3 +155,18 @@ def test_energy_evaluation_is_cached(rng):
     second = evaluate(energy, conformation)
     assert first == second
     assert energy.report.evaluations == count  # no re-evaluation
+
+
+def test_gradient_refinement_needs_a_gradient(library, target, rng):
+    from memetic_psp.conformation import Conformation
+    from memetic_psp.energy.mock import MockEnergy
+    from memetic_psp.operators import SearchParams, gradient_local_search, initial_conformation
+
+    pytest.importorskip("scipy", reason="needs the openmm extra")
+    energy = MockEnergy(Conformation.empty(len(target)))
+    conformation = initial_conformation(library, target, rng, energy)
+    # The surrogate has no forces; saying so beats descending a gradient that does not exist.
+    with pytest.raises(TypeError, match="no gradient"):
+        gradient_local_search(
+            conformation, library, target, energy, rng, SearchParams(), jump_radius=1.0
+        )

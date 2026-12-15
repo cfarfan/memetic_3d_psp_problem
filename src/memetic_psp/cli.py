@@ -113,6 +113,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             generations_without_improvement=args.patience,
             jump_radius=args.jump_radius,
             jump_factor=args.jump_factor,
+            refinement=args.refinement,
+            descent_iterations=args.descent_iterations,
         ),
         n_agents=args.agents,
         n_pockets=args.pockets,
@@ -294,6 +296,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.85,
         help="per-generation decay of the jump radius; the thesis used 0.85",
+    )
+    run.add_argument(
+        "--refinement",
+        default="annealing",
+        choices=["annealing", "gradient"],
+        help="annealing reproduces the thesis; gradient descends the force field instead",
+    )
+    run.add_argument(
+        "--descent-iterations",
+        type=int,
+        default=200,
+        help="L-BFGS iterations per agent per generation, when refining by gradient",
     )
     run.add_argument(
         "--workers",

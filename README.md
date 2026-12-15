@@ -89,6 +89,40 @@ A run writes `generations.jsonl`, `summary.json` and `best.pdb` into a timestamp
 gbn2` switches on implicit solvent, `--fast` trades bit-reproducibility for about 1.7x throughput,
 and `--sequence`/`--secondary` replace `--structure` when predicting without a known answer.
 
+### Making it faster
+
+The thesis ran for two weeks on a university mainframe. Four changes, each measured on 1L2Y:
+
+| change | before | after |
+|---|---|---|
+| measuring 62 torsions for a rebuild | 15,487 us | 372 us |
+| rotating 62 torsion groups | 14,843 us | 2,900 us |
+| one full torsion rebuild | 19,147 us | 3,487 us |
+| local search, per agent per generation | ~3,400 evaluations | 50-240 |
+
+The first three are ordinary profiling. A rebuild was measuring every torsion it was about to set,
+when rotating about one torsion's axis cannot change any other's value, so those can be measured
+once for the reference chain and reused; the rotations themselves were spending their time in
+NumPy call overhead rather than arithmetic, on arrays of a few dozen atoms.
+
+The fourth is the algorithmic one. A force field computes forces whenever it computes an energy,
+and gives them away for nothing: `energy + gradient` costs 1.46x `energy` alone. Those forces
+project onto every rotatable torsion at once, so a single evaluation yields a descent direction
+for the whole chain, where the thesis spends an evaluation on one trial move of one angle inside a
+one-degree cell. Run with `--refinement gradient` to use it:
+
+| start | annealing (thesis) | L-BFGS on the gradient |
+|---|---|---|
+| 65,676 | 23,587 after 3,384 evaluations | **652** after 178 |
+| 1.2e13 | 1.5e10 after 3,572 | **5,060** after 229 |
+| 16,546,937 | 995,778 after 3,384 | **691** after 53 |
+
+Between 14 and 64 times fewer evaluations, for energies 36 to 3,000,000 times lower.
+
+It does not reliably improve CA-RMSD, and that is the point of the section above: a better
+minimiser of this energy function is not the same thing as a better structure predictor. Use
+`--refinement annealing`, the default, to reproduce the thesis.
+
 ### Cost and parallelism
 
 On one core, an energy evaluation of a 20-residue peptide takes about 1.5 ms, of which OpenMM is

@@ -27,7 +27,14 @@ import numpy as np
 from .apl import APLLibrary
 from .conformation import Conformation
 from .energy.base import EnergyFunction
-from .operators import SearchParams, crossover, initial_conformation, local_search, mutate
+from .operators import (
+    SearchParams,
+    crossover,
+    gradient_local_search,
+    initial_conformation,
+    local_search,
+    mutate,
+)
 from .population import N_AGENTS, N_POCKETS, N_SUPPORTERS, Population
 from .protein import Target
 
@@ -176,7 +183,8 @@ class MemeticSearch:
             # must be recomputed from the rebuilt ones. A worker process starts from exactly this
             # state, which is what keeps serial and parallel runs identical.
             current.energy = None
-        local_search(
+        refine = gradient_local_search if self.params.refinement == "gradient" else local_search
+        refine(
             current,
             self.library,
             self.target,

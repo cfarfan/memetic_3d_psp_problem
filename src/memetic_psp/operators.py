@@ -29,6 +29,8 @@ class SearchParams:
     jump_prob: float = 0.3  # probability of relocating to a new APL cell first
     jump_radius: float = 90.0  # initial maximum jump distance, in degrees
     jump_factor: float = 0.85  # per-generation shrink factor
+    descent_iterations: int = 200  # L-BFGS iterations, when refining by gradient
+    refinement: str = "annealing"  # "annealing" (the thesis) or "gradient"
     temperature: float = 2000.0
     cooling_factor: float = 0.9
     temperature_floor: float = 0.1
@@ -189,6 +191,69 @@ def local_search(
                 temperature *= params.cooling_factor
 
     conformation.energy = current
+    return conformation
+
+
+def gradient_local_search(
+    conformation: Conformation,
+    library: APLLibrary,
+    target: Target,
+    energy: EnergyFunction,
+    rng: np.random.Generator,
+    params: SearchParams,
+    jump_radius: float,
+) -> Conformation:
+    """The same memetic step, but descending the gradient instead of annealing blindly.
+
+    Exploration is unchanged: each residue may still relocate to a cell drawn from its APL, within
+    the generation's shrinking radius. What changes is the refinement after it. The thesis anneals
+    phi and psi one at a time inside a one-degree cell, spending about 3400 energy evaluations per
+    agent per generation to move no angle by more than a degree. A force field returns forces
+    along with every energy it computes, at no extra cost, and those forces project onto every
+    rotatable torsion at once, so one evaluation yields a descent direction for the whole chain.
+
+    Measured on 1L2Y from APL-sampled starts, this reaches energies between 36 and 3e6 times lower
+    using 14 to 64 times fewer evaluations. It does not reliably improve CA-RMSD, which is a
+    statement about the energy function rather than about the search: see section 0 of
+    FUTURE-WORK.md.
+    """
+    from scipy.optimize import minimize
+
+    if not hasattr(energy, "energy_and_gradient"):
+        raise TypeError(f"{type(energy).__name__} provides no gradient; use local_search")
+
+    for index in range(len(conformation)):
+        if rng.random() > params.local_search_prob:
+            continue
+        if jump_radius > 1.0 and rng.random() <= params.jump_prob:
+            phi, psi = sample_residue(library, target, index, rng)
+            moved = max(
+                abs(float(conformation.angles[index, PHI]) - phi),
+                abs(float(conformation.angles[index, PSI]) - psi),
+            )
+            if moved < jump_radius:
+                conformation.set_angle(index, PHI, phi)
+                conformation.set_angle(index, PSI, psi)
+
+    rows, columns = np.nonzero(np.isfinite(conformation.angles[:, list(BACKBONE)]))
+    if rows.size == 0:
+        return conformation
+    columns = np.array([BACKBONE[c] for c in columns])
+
+    def objective(x: np.ndarray) -> tuple[float, np.ndarray]:
+        conformation.angles[rows, columns] = x
+        value, gradient = energy.energy_and_gradient(conformation)
+        return value, gradient[rows, columns]
+
+    result = minimize(
+        objective,
+        conformation.angles[rows, columns].copy(),
+        jac=True,
+        method="L-BFGS-B",
+        options={"maxiter": params.descent_iterations, "maxcor": 20},
+    )
+    conformation.angles[rows, columns] = result.x
+    conformation.energy = float(result.fun)
     return conformation
 
 

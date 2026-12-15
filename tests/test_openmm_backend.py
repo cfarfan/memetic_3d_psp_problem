@@ -196,3 +196,56 @@ def test_relaxation_does_not_disturb_the_search_context(target):
         for atom in energy.topology.atoms()
         if atom.name in OpenMMEnergy.BACKBONE_ATOMS
     )
+
+
+def test_torsion_gradients_match_finite_differences(target):
+    energy = OpenMMEnergy(target, energy_ceiling=None)
+    conformation = extended(len(target))
+    value, gradient = energy.energy_and_gradient(conformation)
+    assert np.isclose(value, energy(conformation))
+
+    def central_difference(residue: int, angle: int, step: float) -> float:
+        values = []
+        for sign in (1.0, -1.0):
+            moved = conformation.copy()
+            moved.angles[residue, angle] += sign * step
+            moved.energy = None
+            # Force a clean rebuild for each side. Comparing two incremental updates taken from
+            # different cache states adds noise far larger than the difference being measured.
+            energy.reset_cache()
+            values.append(energy(moved))
+        return (values[0] - values[1]) / (2 * step)
+
+    checked = 0
+    for residue in range(1, len(target) - 1):
+        for angle in (PHI, PSI):
+            # 0.02 degrees: large enough to clear the platform's single precision, small enough
+            # that the difference has converged onto the derivative. Intermediate steps are
+            # noticeably noisier for reasons this test does not try to model.
+            # Filter on the analytic value, not the measured one: where the true slope is near
+            # zero the difference is noise, and noise can exceed any threshold set against it.
+            if abs(gradient[residue, angle]) <= 0.01:
+                continue
+            difference = central_difference(residue, angle, 0.02)
+            assert gradient[residue, angle] == pytest.approx(difference, rel=0.15)
+            checked += 1
+    assert checked >= 3
+
+
+def test_the_gradient_covers_every_rotatable_torsion(target):
+    energy = OpenMMEnergy(target, energy_ceiling=None)
+    _, gradient = energy.energy_and_gradient(extended(len(target)))
+    free = {
+        (spec.residue, spec.angle)
+        for spec in energy.driver.specs
+        if not spec.constrained and spec.moving.size
+    }
+    # Every torsion the driver can actually turn must get a derivative; proline's phi is held by
+    # its ring, so it is not one of them and is correctly left at zero.
+    moving_backbone = [
+        (r, a) for r in range(1, len(target) - 1) for a in (PHI, PSI) if (r, a) in free
+    ]
+    assert moving_backbone
+    assert all(gradient[r, a] != 0.0 for r, a in moving_backbone)
+    held = [(r, a) for r in range(len(target)) for a in (PHI, PSI) if (r, a) not in free]
+    assert all(gradient[r, a] == 0.0 for r, a in held)
