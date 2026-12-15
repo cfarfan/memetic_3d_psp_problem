@@ -66,6 +66,14 @@ save(tables, Path("data/apl/apl.npz"))
 Structure files are downloaded from RCSB and cached under `data/raw/`; both that directory and the
 generated tables are gitignored.
 
+## Where this is going
+
+[`FUTURE-WORK.md`](FUTURE-WORK.md) records the research directions and the reasoning behind them,
+including one finding worth stating up front: the published method takes its per-residue secondary
+structure from STRIDE run on the *experimental* structure, so it is ab initio **given the native
+secondary structure**. Making that input swappable, and measuring the cost of predicting it
+instead, is the first item on that list.
+
 ## Differences from the 2015 implementation
 
 Documented so the published results stay interpretable:

@@ -1,0 +1,112 @@
+# Future work
+
+Research directions for the continuation of the thesis, with the reasoning behind each. Ordered
+roughly by value per unit of effort. Chapter references point at the 2015 document in `thesis/`.
+
+## 1. Use a predicted secondary structure, not the native one
+
+**The problem.** `legacy/amber_sequential/run_experiments.py` runs STRIDE on the *experimental* PDB
+file of each test protein, and the resulting per-residue secondary structure is fed to the
+algorithm as input. The PyRosetta version reads the same information from its `TXT/<PDB>.txt`
+files. The APL tables are then selected by that secondary structure, so the search is steered by
+information taken from the very structure it is trying to predict.
+
+The method as published is therefore not *ab initio* in the strict sense; it is **ab initio given
+the native secondary structure**. The thesis never claims otherwise, but it never states the
+caveat either, and a reviewer would raise it immediately.
+
+**What to do.** Make the secondary structure an explicit, swappable input with at least three
+modes, and report results under each:
+
+1. `native` - STRIDE/DSSP on the experimental structure. Reproduces the thesis numbers.
+2. `predicted` - from a sequence-only predictor (ESM-2 embeddings with a small head,
+   NetSurfP-style tools, or DSSP run on an ESMFold model of the sequence).
+3. `none` - uniform or residue-only APLs, as a lower bound.
+
+The gap between modes 1 and 2 is a result in itself, and one that could not be measured cleanly in
+2015: **how much of the method's accuracy depended on knowing the answer's secondary structure?**
+This single change converts the weakest point of the original work into a reportable finding.
+
+## 2. Compare against modern structure predictors
+
+Run ESMFold (and, where licensing allows, an AlphaFold-family model) on the same 22 test proteins
+from chapter 4 and tabulate RMSD side by side with the memetic algorithm.
+
+This is cheap and it is what makes the work legible to a reader today. It is also not a foregone
+conclusion: several of the test proteins are short, flexible, disulfide-stabilised or
+proline-rich peptides, which remain a genuine weak spot for single-sequence predictors. Where the
+memetic algorithm is competitive, say so with numbers; where it is not, the honest framing is that
+this is an interpretable, physics-grounded search method, not a competitor to learned predictors.
+
+## 3. Learned potentials as a second-tier scoring function
+
+**Why ESMFold itself cannot be plugged in.** ESM-2 is a protein language model trained on sequences
+alone; ESMFold adds an AlphaFold-style structure module so it predicts a structure from a single
+sequence with no multiple-sequence alignment. That mapping is *sequence to structure*. The memetic
+algorithm needs the opposite: a function from an arbitrary candidate conformation to a number to
+minimise. ESMFold cannot score a conformation it did not produce, so it cannot serve as the energy
+function.
+
+**What can.**
+
+- **Inverse folding** (ProteinMPNN, ESM-IF) gives P(sequence | structure). Feed a candidate
+  backbone and read the log-likelihood of the actual target sequence: a high value means the
+  backbone looks like something that would encode this sequence. This is a true learned energy over
+  arbitrary structures and is the cleanest fit.
+- **Structure-quality predictors** trained to regress lDDT/GDT on decoys score candidates directly.
+  Purpose-built for ranking, but fewer well-maintained open options.
+- **Machine-learned force fields** (MACE, AIMNet) replace the physics itself at near-quantum
+  accuracy. Aimed at small molecules and short simulations, not protein conformational search.
+
+**Where it belongs in the algorithm.** The inner local search performs millions of energy
+evaluations, where a neural network is far too slow. But a memetic algorithm already has two tiers,
+and that is the opening:
+
+| Tier | Evaluations | Scorer |
+| --- | --- | --- |
+| Local search (inner) | millions | AMBER via OpenMM - cheap, differentiable, physical |
+| Population / pocket update (outer) | thousands | learned score - slow, protein-like-ness |
+
+Physics finds the local minimum; the learned model judges whether it is a *protein-like* minimum.
+Possible forms: re-ranking pocket solutions, deciding which agent's structure survives a restart,
+or a second objective in a multi-objective selection. This division of labour is a defensible
+contribution on its own, and it fits the memetic structure rather than bolting onto it.
+
+**Hardware note.** The development machine has an integrated AMD Vega APU, so neural models run on
+CPU locally. Workable at the outer tier for the short peptides in the test set; anything larger
+wants a rented GPU for those runs.
+
+## 4. Extend the APL context (chapter 6's own proposal)
+
+Chapter 6 proposes conditioning the histograms on the adjacent residue as well as the secondary
+structure, giving 8 x 20 x 20 = 3200 tables. The rewrite already implements this and goes one step
+further with triplet context, behind an explicit specificity fallback chain
+(`src/memetic_psp/apl.py`). What remains is the experiment: measure prediction quality against the
+`min_observations` threshold, to find where added specificity stops paying for its sparsity.
+
+Worth testing alongside it: sampling from a smoothed kernel-density estimate rather than
+one-degree bins, which would let sparse context tables generalise instead of being discarded.
+
+## 5. Preserve conserved regions across the agent population
+
+Also from chapter 6: detect sequence regions whose torsions have converged across the population,
+freeze them, and redirect the computational effort to regions that are still disordered. This is a
+natural fit for the pocket structure, which already holds several diverse solutions per agent, and
+it directly targets the chapter-5 finding that beta sheets and turns converge far more slowly than
+helices.
+
+## 6. Mixed force fields by region
+
+Chapter 6 closes by suggesting Rosetta for beta sheets and AMBER for alpha helices, since each
+scores its favoured motif better. With the energy backend behind a protocol interface this becomes
+straightforward to test: score per-region and combine, or switch scorer by the secondary structure
+of the region under modification. The honest first step is to measure whether the two force fields
+actually disagree by motif on this test set, before building anything on the assumption.
+
+## 7. Real parallelism and scale
+
+The 2015 PyRosetta port used Python threads, which the GIL serialises, so its agents never ran
+concurrently. Replacing threads with processes and queue-based migration (an island model) makes
+the tree topology from chapter 3 actually parallel. Only then is it meaningful to revisit the
+chapter-5 observation that extended proteins converge poorly: part of that result is a budget
+problem, not an algorithmic one.
