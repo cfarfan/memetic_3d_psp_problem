@@ -195,6 +195,11 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     from .run import conformation_from_structure, load_library, native_ca, target_from_structure
 
     target = target_from_structure(args.structure, args.name or args.structure.name.split(".")[0])
+    # The nonbonded cutoff also truncates the Born-radius calculation, so a buried atom cannot
+    # tell it is buried and minimisation unravels the chain. It applies to the decoys as much as
+    # to the scoring, so it has to be chosen before they are built, not just before they are read.
+    cutoff_nm = None if args.no_cutoff else args.cutoff
+    setting = "no cutoff" if cutoff_nm is None else f"{cutoff_nm} nm cutoff"
     store = args.decoys or Path("data/decoys") / f"{target.name}.npz"
     if store.exists() and not args.rebuild:
         decoys = DecoySet.load(store)
@@ -203,7 +208,9 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         library = load_library(args.apl, min_observations=args.min_observations).subset(
             target.sequence, target.secondary
         )
-        builder = create_energy("amber", target, solvent="gbn2", energy_ceiling=None)
+        builder = create_energy(
+            "amber", target, solvent="gbn2", energy_ceiling=None, cutoff_nm=cutoff_nm
+        )
         native = conformation_from_structure(args.structure, None)
         decoys = build_decoys(
             target,
@@ -223,10 +230,14 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         ("AMBER gbn2", "amber", {"solvent": "gbn2", "energy_ceiling": None}),
         ("Rosetta ref2015", "rosetta", {}),
     ]
+    note = f"# {target.name}, {len(target.sequence)} residues, {len(decoys)} structures, {setting}"
+    print(note)
     print(HEADER)
-    lines = [HEADER]
+    lines = [note, HEADER]
     for label, backend, options in candidates:
         try:
+            if backend == "amber":
+                options = {**options, "cutoff_nm": cutoff_nm}
             energy = create_energy(backend, target, **options)
         except ImportError as exc:
             print(f"{label:22} skipped: {str(exc).split('.')[0]}")
@@ -412,6 +423,14 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--min-observations", type=int, default=50)
     bench.add_argument("--decoys", type=Path, default=None, help="decoy set to load or create")
     bench.add_argument("--rebuild", action="store_true", help="rebuild even if the set exists")
+    bench.add_argument(
+        "--cutoff", type=float, default=0.8, help="nonbonded cutoff in nm, for decoys and scoring"
+    )
+    bench.add_argument(
+        "--no-cutoff",
+        action="store_true",
+        help="no cutoff; correct for implicit solvent, and needs --rebuild to apply to decoys",
+    )
     bench.add_argument("--samples", type=int, default=200)
     bench.add_argument("--seed", type=int, default=23)
     bench.add_argument("--out", type=Path, default=None, help="also write the table here")
