@@ -55,6 +55,27 @@ still drifts the right way.
 Without the minimisation there is no signal at all: the raw samples correlate -0.20, slightly the
 wrong way, because unrelaxed side-chain clashes dominate everything the backbone does.
 
+Measured properly, the picture is better than the funnel scan suggested, and more interesting.
+With every scorer relaxing structures by its own protocol and distances re-measured afterwards
+(`results/benchmark-1L2Y-summary.md`):
+
+| scorer | corr | native Z | native rank | enrichment |
+|---|---|---|---|---|
+| AMBER vacuum, full relax | +0.41 | -0.30 | 10 | 0.30 |
+| AMBER GBn2, full relax | +0.03 | -0.23 | 19 | 0.40 |
+| Rosetta ref2015, FastRelax | +0.28 | -1.48 | 3 | 0.50 |
+
+AMBER in vacuum has the steepest slope and cannot pick the native out; Rosetta has a gentler
+slope and a far sharper well at it. A search follows the slope, a final ranking needs the well,
+which argues for using both rather than choosing between them: AMBER to guide the search,
+Rosetta to rank what it returns.
+
+Preparation turned out to matter more than the choice of function. Scored as given, Rosetta looks
+anti-funnel (-0.11) and ranks the native 108th of 201; relaxed by its own protocol it ranks it
+3rd. The deposited 1L2Y coordinates themselves score +32.34 REU and -48.18 after FastRelax. Two
+results in a row that looked like findings - the native ranking 188th, and ref2015 appearing
+anti-funnel - were artifacts of asymmetric preparation.
+
 Where that points. Either score something that tolerates idealised geometry - the knowledge-based
 alternative, which is what PyRosetta's ref2015 and the learned potentials of section 3 are for -
 or relax each candidate before scoring it, which the backend can now do and which is what the
