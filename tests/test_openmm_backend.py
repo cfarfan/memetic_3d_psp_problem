@@ -249,3 +249,32 @@ def test_the_gradient_covers_every_rotatable_torsion(target):
     assert all(gradient[r, a] != 0.0 for r, a in moving_backbone)
     held = [(r, a) for r in range(len(target)) for a in (PHI, PSI) if (r, a) not in free]
     assert all(gradient[r, a] == 0.0 for r, a in held)
+
+
+def test_salt_screening_reaches_openmm_and_changes_the_energy() -> None:
+    """Salt molarity has to reach OpenMM's kappa, not merely be stored on the object.
+
+    A charged peptide in implicit solvent is screened by salt, so identical coordinates must
+    score differently with it. Without checking the force itself, the flag could look wired up
+    while leaving kappa at zero, which is how it was before.
+    """
+    import openmm
+
+    target = Target("salt", "EEKKEE", "CCCCCC")
+    plain = OpenMMEnergy(target, solvent="gbn2", energy_ceiling=None)
+    salty = OpenMMEnergy(target, solvent="gbn2", energy_ceiling=None, salt_molar=0.15)
+
+    assert salty.salt_molar == 0.15
+    conformation = Conformation.empty(len(target.sequence))
+    conformation.angles[:, PHI] = -60.0
+    conformation.angles[:, PSI] = -45.0
+    assert plain(conformation) != salty(conformation)
+
+    force = next(f for f in salty.system.getForces() if isinstance(f, openmm.CustomGBForce))
+    expression, _ = force.getEnergyTermParameters(0)
+    assert "kappa=0;" not in expression
+
+
+def test_salt_without_implicit_solvent_is_refused() -> None:
+    with pytest.raises(ValueError, match="needs an implicit solvent"):
+        OpenMMEnergy(Target("x", "AAA", "CCC"), solvent="vacuum", salt_molar=0.15)

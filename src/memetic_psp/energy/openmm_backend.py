@@ -14,6 +14,7 @@ in mind when reading chapter 5.
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 import numpy as np
@@ -27,6 +28,8 @@ KJ_PER_KCAL = 4.184
 
 KJ_PER_KCAL = 4.184
 Solvent = Literal["vacuum", "gbn2", "obc2"]
+# OpenMM's implicit-solvent default; the salt conversion has to use the same value.
+_SOLVENT_DIELECTRIC = 78.5
 
 _SOLVENT_FILES: dict[str, str | None] = {
     "vacuum": None,
@@ -53,6 +56,8 @@ class OpenMMEnergy:
         platform: str | None = None,
         energy_ceiling: float | None = 1e6,
         deterministic: bool = True,
+        salt_molar: float = 0.0,
+        temperature_k: float = 298.15,
     ) -> None:
         import openmm
         from openmm import app, unit
@@ -65,6 +70,8 @@ class OpenMMEnergy:
         self.solvent = solvent
         self.cutoff_nm = cutoff_nm
         self.energy_ceiling = energy_ceiling
+        self.salt_molar = salt_molar
+        self.temperature_k = temperature_k
         self._report = EnergyReport()
 
         self.topology, self._reference = build_peptide(target.sequence)
@@ -82,12 +89,23 @@ class OpenMMEnergy:
             nonbonded = app.CutoffNonPeriodic
             cutoff = cutoff_nm * unit.nanometer
 
+        solvent_kwargs = {}
+        if salt_molar:
+            if solvent == "vacuum":
+                raise ValueError("salt_molar needs an implicit solvent; choose gbn2 or obc2")
+            # Debye screening from salt concentration, in 1/nm. The constant and the 7.3 factor
+            # (0.73 for ion exclusion, 10 for 1/angstrom -> 1/nm) are OpenMM's own conversion in
+            # amberprmtopfile.py, so a run here matches one set up through an Amber topology.
+            kappa = 50.33355 * math.sqrt(salt_molar / _SOLVENT_DIELECTRIC / temperature_k) * 7.3
+            solvent_kwargs["implicitSolventKappa"] = kappa / unit.nanometer
+
         self.system = field.createSystem(
             self.topology,
             nonbondedMethod=nonbonded,
             nonbondedCutoff=cutoff,
             constraints=None,
             rigidWater=False,
+            **solvent_kwargs,
         )
         # A zero-step integrator: the context is only ever used to evaluate the potential.
         integrator = openmm.VerletIntegrator(0.001 * unit.picoseconds)

@@ -103,6 +103,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             "solvent": args.solvent,
             "cutoff_nm": None if args.no_cutoff else args.cutoff,
             "deterministic": not args.fast,
+            "salt_molar": args.salt,
         }
     try:
         energy = create_energy(args.energy, target, **options)
@@ -350,6 +351,12 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--out", type=Path, default=Path("results"))
     run.add_argument("--cache-dir", type=Path, default=Path("data/raw"))
     run.add_argument("--solvent", default="vacuum", choices=["vacuum", "gbn2", "obc2"])
+    run.add_argument(
+        "--salt",
+        type=float,
+        default=0.0,
+        help="salt molarity for Debye screening; needs an implicit solvent (try 0.15)",
+    )
     run.add_argument("--cutoff", type=float, default=0.8, help="nonbonded cutoff in nm")
     run.add_argument("--no-cutoff", action="store_true")
     run.add_argument("--fast", action="store_true", help="multi-threaded, not bit-reproducible")
