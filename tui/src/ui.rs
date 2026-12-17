@@ -3,12 +3,18 @@
 //! one early clash and shows nothing of the rest.
 
 use ratatui::prelude::*;
+use ratatui::symbols::Marker;
+use ratatui::widgets::canvas::{Canvas, Line as CanvasLine};
 use ratatui::widgets::{Block, Borders, Cell, Gauge, Paragraph, Row, Sparkline, Table, Wrap};
 
 use crate::app::App;
+use crate::structure::project_pair;
 
 const ACCENT: Color = Color::Cyan;
 const MUTED: Color = Color::DarkGray;
+/// The native is the reference, so it takes the quieter colour and the candidate the louder one.
+const NATIVE: Color = Color::Rgb(120, 170, 120);
+const CANDIDATE: Color = Color::Rgb(240, 140, 60);
 
 pub fn draw(frame: &mut Frame, app: &App) {
     let area = frame.area();
@@ -23,10 +29,30 @@ pub fn draw(frame: &mut Frame, app: &App) {
     header(frame, rows[0], app);
     progress(frame, rows[1], app);
 
-    let middle = Layout::horizontal([Constraint::Percentage(55), Constraint::Percentage(45)])
-        .split(rows[2]);
+    // The structure is the point of the view when there is one, so it gets space first; the
+    // agents table is the first thing dropped when a terminal is too narrow to hold all three.
+    let has_structure = !app.native_trace.is_empty() || !app.candidate_trace.is_empty();
+    let middle = if !has_structure {
+        let parts = Layout::horizontal([Constraint::Percentage(55), Constraint::Percentage(45)])
+            .split(rows[2]);
+        chart(frame, parts[0], app);
+        agents(frame, parts[1], app);
+        return footer(frame, rows[3], app);
+    } else if area.width >= 110 {
+        Layout::horizontal([
+            Constraint::Percentage(30),
+            Constraint::Percentage(37),
+            Constraint::Percentage(33),
+        ])
+        .split(rows[2])
+    } else {
+        Layout::horizontal([Constraint::Percentage(45), Constraint::Percentage(55)]).split(rows[2])
+    };
     chart(frame, middle[0], app);
-    agents(frame, middle[1], app);
+    structure(frame, middle[1], app);
+    if middle.len() > 2 {
+        agents(frame, middle[2], app);
+    }
     footer(frame, rows[3], app);
 }
 
@@ -77,9 +103,16 @@ fn progress(frame: &mut Frame, area: Rect, app: &App) {
     frame.render_widget(
         Gauge::default()
             .block(Block::default().borders(Borders::ALL).title(" progress "))
-            .gauge_style(Style::default().fg(ACCENT))
-            .ratio(ratio)
-            .label(label),
+            .gauge_style(Style::default().fg(ACCENT).bg(Color::Black))
+            // Without its own style the label is drawn in the bar's colour and disappears the
+            // moment the bar reaches it, which is exactly when a run is most worth reading.
+            .label(Span::styled(
+                label,
+                Style::default()
+                    .fg(Color::White)
+                    .add_modifier(Modifier::BOLD),
+            ))
+            .ratio(ratio),
         area,
     );
 }
@@ -204,6 +237,50 @@ fn agents(frame: &mut Frame, area: Rect, app: &App) {
     );
 }
 
+fn structure(frame: &mut Frame, area: Rect, app: &App) {
+    let title = match (app.native_trace.is_empty(), app.candidate_trace.is_empty()) {
+        (false, false) => " native vs candidate ".to_string(),
+        (false, true) => " native (no candidate yet) ".to_string(),
+        _ => " candidate ".to_string(),
+    };
+    let block = Block::default().borders(Borders::ALL).title(title);
+    let projection = project_pair(&app.native_trace, &app.candidate_trace, &app.view);
+    // A braille cell is 2 dots wide and 4 tall; the window is sized from the dot grid so the
+    // molecule keeps its proportions whatever shape the panel is.
+    let (x0, x1, y0, y1) = projection.window(
+        f64::from(area.width.saturating_sub(2)) * 2.0,
+        f64::from(area.height.saturating_sub(2)) * 4.0,
+    );
+
+    frame.render_widget(
+        Canvas::default()
+            .block(block)
+            // Braille gives a 2x4 subgrid per cell, which is the difference between a readable
+            // backbone and a staircase.
+            .marker(Marker::Braille)
+            .x_bounds([x0, x1])
+            .y_bounds([y0, y1])
+            .paint(move |context| {
+                // Native first, so the candidate is drawn over it where they coincide.
+                for (points, colour) in [
+                    (&projection.native, NATIVE),
+                    (&projection.candidate, CANDIDATE),
+                ] {
+                    for pair in points.windows(2) {
+                        context.draw(&CanvasLine {
+                            x1: pair[0].0,
+                            y1: pair[0].1,
+                            x2: pair[1].0,
+                            y2: pair[1].1,
+                            color: colour,
+                        });
+                    }
+                }
+            }),
+        area,
+    );
+}
+
 fn number(value: Option<f64>) -> String {
     match value {
         None => "-".to_string(),
@@ -254,7 +331,7 @@ fn footer(frame: &mut Frame, area: Rect, app: &App) {
                 Style::default().fg(if app.paused { Color::Yellow } else { ACCENT }),
             ),
             Span::raw(format!(
-                "  radius {radius:.2}  pockets mean {mean}  {churn}  restarts {}  q quit  p pause",
+                "  radius {radius:.2}  mean {mean}  {churn}  restarts {}  hjkl turn  r spin  p pause  q quit",
                 latest.map(|l| l.restarts).unwrap_or(0)
             )),
         ])
@@ -309,6 +386,16 @@ mod render_tests {
     use crate::events::{Agent, Event, Generation, RunHeader};
     use ratatui::backend::TestBackend;
 
+    /// A coil standing in for a backbone; `wobble` of 1.0 is the native itself.
+    fn trace(wobble: f64) -> Vec<[f64; 3]> {
+        (0..20)
+            .map(|i| {
+                let t = i as f64 * 1.75 * wobble;
+                [5.0 * t.cos(), 5.0 * t.sin(), i as f64 * 1.5 * wobble]
+            })
+            .collect()
+    }
+
     /// Render a plausible mid-run frame and return it as text, so the layout can be looked at
     /// rather than reasoned about. A chart that overflows its box is invisible in unit tests.
     pub fn frame_text(width: u16, height: u16) -> String {
@@ -347,11 +434,17 @@ mod render_tests {
                         leader: if id == 0 { None } else { Some((id - 1) / 3) },
                     })
                     .collect(),
+                trace: Some(trace(0.9)),
             })));
         }
+        app.native_trace = trace(1.0);
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
         terminal.draw(|frame| draw(frame, &app)).unwrap();
-        let buffer = terminal.backend().buffer().clone();
+        buffer_text(terminal.backend())
+    }
+
+    pub fn buffer_text(backend: &TestBackend) -> String {
+        let buffer = backend.buffer().clone();
         (0..buffer.area.height)
             .map(|y| {
                 (0..buffer.area.width)
@@ -389,5 +482,34 @@ mod render_tests {
         assert!(text.contains("kcal/mol"), "units must never be left to guesswork");
         assert!(text.contains("13 agents"));
         assert!(text.contains("gen 5"));
+    }
+}
+
+#[cfg(test)]
+mod real_data {
+    use super::render_tests::*;
+    use super::*;
+    use crate::app::App;
+    use crate::events::Tail;
+    use ratatui::backend::TestBackend;
+
+    /// Render an actual run's events, so the picture can be judged on a real protein rather than
+    /// on a synthetic coil. Set PSP_WATCH_EVENTS to a run's events.jsonl.
+    #[test]
+    fn show_real_frame() {
+        let Ok(path) = std::env::var("PSP_WATCH_EVENTS") else {
+            return;
+        };
+        let mut app = App::default();
+        for event in Tail::new(&path).poll().unwrap() {
+            app.apply(event);
+        }
+        assert!(!app.native_trace.is_empty(), "no native trace in {path}");
+        for (label, yaw) in [("front", 0.0), ("turned 60 deg", 1.05)] {
+            app.view.yaw = yaw;
+            let mut terminal = Terminal::new(TestBackend::new(100, 26)).unwrap();
+            terminal.draw(|frame| draw(frame, &app)).unwrap();
+            println!("--- {label} ---\n{}", buffer_text(terminal.backend()));
+        }
     }
 }

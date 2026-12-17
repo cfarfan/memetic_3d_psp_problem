@@ -22,7 +22,7 @@ from .energy.base import (
     supports_structure,
 )
 from .engine import GenerationRecord, MemeticSearch, RunConfig
-from .events import EventStream, agent_snapshot, finite
+from .events import EventStream, agent_snapshot, ca_trace, finite
 from .operators import SearchParams
 from .protein import Target
 
@@ -143,16 +143,28 @@ def execute(
         max_generations=config.max_generations,
         max_seconds=config.max_seconds,
         max_evaluations=config.max_evaluations,
+        units_note="alpha-carbon traces are in angstroms, superposed onto the native",
+        native_trace=(
+            [[round(float(v), 2) for v in point] for point in np.asarray(native_ca_trace)]
+            if native_ca_trace is not None
+            else None
+        ),
     )
     with log_path.open("w") as handle:
 
         def record(entry: GenerationRecord) -> None:
             handle.write(json.dumps(asdict(entry)) + "\n")
             handle.flush()
+            best_so_far = search.population.best
             events.emit(
                 "generation",
                 **{key: finite(value) for key, value in asdict(entry).items()},
                 agents=agent_snapshot(search.population),
+                trace=(
+                    ca_trace(energy, best_so_far, native_ca_trace)
+                    if best_so_far is not None and supports_structure(energy)
+                    else None
+                ),
             )
             log.info(
                 "gen %4d  best %12.2f  pockets %10.2f  radius %6.1f  evals %9d",

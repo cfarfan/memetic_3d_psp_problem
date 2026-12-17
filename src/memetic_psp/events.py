@@ -26,6 +26,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 log = logging.getLogger(__name__)
 
 SCHEMA = 1
@@ -105,6 +107,25 @@ def finite(value: float) -> float | None:
     return (
         None if value is None or value != value or value in (float("inf"), -float("inf")) else value
     )
+
+
+def ca_trace(energy: Any, conformation: Any, native_ca: Any = None) -> list[list[float]]:
+    """A conformation's alpha-carbon trace in angstroms, ready to draw.
+
+    Superposed onto the native when one is given, because two traces drawn in their own frames
+    drift apart on screen and the comparison a viewer wants - this fold against that one - is
+    exactly what the superposition reveals.
+    """
+    from .analysis import extract_atoms, superpose
+
+    coordinates = energy.coordinates(conformation)
+    alpha, _residues = extract_atoms(energy.topology, coordinates)
+    alpha = np.asarray(alpha) * 10.0  # nanometres to angstroms
+    if native_ca is not None:
+        native = np.asarray(native_ca, dtype=float)
+        if native.shape == alpha.shape:
+            alpha = superpose(alpha, native)
+    return [[round(float(value), 2) for value in point] for point in alpha]
 
 
 def agent_snapshot(population: Any) -> list[dict[str, Any]]:

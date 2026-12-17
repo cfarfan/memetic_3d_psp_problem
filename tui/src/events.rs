@@ -55,6 +55,9 @@ pub struct RunHeader {
     pub max_seconds: Option<f64>,
     #[serde(default)]
     pub max_evaluations: Option<u64>,
+    /// The experimental structure's alpha carbons, in angstroms.
+    #[serde(default)]
+    pub native_trace: Option<Vec<[f64; 3]>>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -75,6 +78,9 @@ pub struct Generation {
     pub pockets_swapped: u64,
     #[serde(default)]
     pub agents: Vec<Agent>,
+    /// The best structure so far, superposed onto the native by the writer.
+    #[serde(default)]
+    pub trace: Option<Vec<[f64; 3]>>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

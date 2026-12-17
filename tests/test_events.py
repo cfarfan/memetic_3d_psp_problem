@@ -92,3 +92,64 @@ def test_the_agent_snapshot_describes_the_population(tmp_path):
     assert snapshot[0]["leader"] is None, "the root agent answers to nobody"
     assert snapshot[1]["leader"] == 0
     assert all(entry["pockets"] == 1 for entry in snapshot)
+
+
+def test_a_trace_is_superposed_onto_the_native_so_two_folds_can_be_compared():
+    from memetic_psp.analysis import rmsd as rmsd_of
+    from memetic_psp.events import ca_trace
+
+    class Backend:
+        """A stand-in that returns a fixed structure, in nanometres as the real ones do."""
+
+        def __init__(self, points):
+            self.points = np.asarray(points) / 10.0
+
+        def coordinates(self, _conformation):
+            return self.points
+
+        @property
+        def topology(self):
+            class Atom:
+                def __init__(self, index):
+                    self.index = index
+                    self.name = "CA"
+                    self.residue = type("R", (), {"index": index})()
+
+            return type("T", (), {"atoms": lambda _s: [Atom(i) for i in range(len(self.points))]})()
+
+    native = np.array([[0.0, 0.0, 0.0], [3.8, 0.0, 0.0], [7.6, 0.0, 0.0], [7.6, 3.8, 0.0]])
+    # The same shape, moved and turned: superposition should put it back on top of the native.
+    angle = np.pi / 3
+    turn = np.array(
+        [[np.cos(angle), -np.sin(angle), 0.0], [np.sin(angle), np.cos(angle), 0.0], [0, 0, 1.0]]
+    )
+    moved = native @ turn.T + np.array([17.0, -4.0, 9.0])
+
+    trace = np.array(ca_trace(Backend(moved), None, native))
+    assert trace.shape == native.shape
+    assert rmsd_of(trace, native, superposed=True) == pytest.approx(0.0, abs=1e-2)
+
+    # Without a native there is nothing to superpose onto, so the points come back as they are.
+    untouched = np.array(ca_trace(Backend(moved), None, None))
+    assert untouched == pytest.approx(moved, abs=1e-2)
+
+
+def test_a_trace_against_a_mismatched_native_is_left_alone_rather_than_failing():
+    from memetic_psp.events import ca_trace
+
+    class Backend:
+        def coordinates(self, _conformation):
+            return np.zeros((2, 3))
+
+        @property
+        def topology(self):
+            class Atom:
+                def __init__(self, index):
+                    self.index = index
+                    self.name = "CA"
+                    self.residue = type("R", (), {"index": index})()
+
+            return type("T", (), {"atoms": lambda _s: [Atom(0), Atom(1)]})()
+
+    # A viewer losing its overlay is better than a run dying over a shape mismatch.
+    assert ca_trace(Backend(), None, np.zeros((5, 3))) == [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]

@@ -1,6 +1,7 @@
 //! What the viewer knows, kept separately from how it is drawn so it can be tested headless.
 
 use crate::events::{Agent, Event, Finish, Generation, RunHeader};
+use crate::structure::View;
 
 /// The most recent generations are kept for the sparkline; the rest is summary state.
 const HISTORY: usize = 2048;
@@ -15,6 +16,9 @@ pub struct App {
     pub seen: u64,
     pub paused: bool,
     pub should_quit: bool,
+    pub native_trace: Vec<[f64; 3]>,
+    pub candidate_trace: Vec<[f64; 3]>,
+    pub view: View,
 }
 
 impl App {
@@ -23,9 +27,14 @@ impl App {
             Event::Run(header) => {
                 // A new header means a new run wrote over the file: forget the previous one
                 // rather than draw a chart that splices two searches together.
+                // The viewing angle belongs to the person watching, not to the run, so a new
+                // run is shown from wherever they had turned the last one.
+                let native = header.native_trace.clone().unwrap_or_default();
                 *self = App {
                     header: Some(*header),
                     paused: self.paused,
+                    view: self.view,
+                    native_trace: native,
                     ..App::default()
                 };
             }
@@ -38,6 +47,9 @@ impl App {
                             self.best_energy.remove(0);
                         }
                     }
+                }
+                if let Some(trace) = &generation.trace {
+                    self.candidate_trace = trace.clone();
                 }
                 self.agents = generation.agents.clone();
                 self.latest = Some(*generation);

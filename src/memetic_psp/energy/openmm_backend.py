@@ -319,6 +319,28 @@ class OpenMMEnergy:
         with open(path, "w") as handle:
             PDBFile.writeFile(self.topology, positions, handle)
 
+    def relax(
+        self, conformation: Conformation, max_iterations: int = 500
+    ) -> tuple[float, np.ndarray]:
+        """Minimise every atom and return the energy with the coordinates it belongs to.
+
+        The counterpart of the Rosetta backend's FastRelax, so that a benchmark can offer both
+        scorers the same deal: prepare the structure your own way, then be judged on what you
+        made of it. Like FastRelax this moves the backbone, so a caller comparing against a
+        native structure must measure the distance again from the coordinates returned.
+        """
+        from openmm import LocalEnergyMinimizer
+
+        self.context.setPositions(self.coordinates(conformation))
+        LocalEnergyMinimizer.minimize(self.context, maxIterations=max_iterations)
+        self.reset_cache()  # atoms are off the torsion grid now
+        state = self.context.getState(getEnergy=True, getPositions=True)
+        self._report.evaluations += 1
+        return (
+            state.getPotentialEnergy()._value / KJ_PER_KCAL,
+            state.getPositions(asNumpy=True)._value,
+        )
+
     def minimize(self, conformation: Conformation, max_iterations: int = 50) -> float:
         """Relax a conformation's Cartesian coordinates and return the relaxed energy.
 

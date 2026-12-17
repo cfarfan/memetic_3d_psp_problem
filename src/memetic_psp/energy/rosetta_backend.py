@@ -155,6 +155,27 @@ class RosettaEnergy:
         self._report.evaluations += 1
         return energy, _pose_coordinates(work)
 
+    def relax(self, conformation: Conformation, cycles: int = 1) -> tuple[float, np.ndarray]:
+        """FastRelax: Rosetta's own protocol, backbone included.
+
+        ref2015 is sharply sensitive to backbone strain that the torsion representation leaves
+        behind, so a structure it has not relaxed is not a structure it can be asked to judge.
+        The deposited 1L2Y coordinates score +32.34 REU as given and -48.18 after this runs.
+
+        It moves the backbone, so whatever distance was recorded for a conformation no longer
+        describes what comes back: callers must measure again from the coordinates returned.
+        """
+        import pyrosetta
+        from pyrosetta.rosetta.protocols.relax import FastRelax
+
+        self.apply(conformation)
+        work = self.pose.clone()
+        pyrosetta.rosetta.numeric.random.rg().set_seed(1111111)
+        FastRelax(self.score_function, cycles).apply(work)
+        energy = float(self.score_function(work))
+        self._report.evaluations += 1
+        return energy, _pose_coordinates(work)
+
     def write_pdb(self, conformation: Conformation, path: str) -> None:
         self.apply(conformation)
         self.pose.dump_pdb(path)

@@ -145,6 +145,41 @@ def build_decoys(
     )
 
 
+def discriminate_prepared(
+    decoys: DecoySet,
+    prepare,
+    topology,
+    native_ca: np.ndarray,
+    name: str,
+    top_fraction: float = 0.1,
+) -> Discrimination:
+    """Let a scorer prepare every structure its own way, then judge what it made of them.
+
+    Scoring one program's minima with another program's function is not a fair test of either:
+    the structures carry the first one's idea of what is strained. Here each scorer relaxes every
+    decoy itself. Relaxation moves the backbone, so the distance from the native is measured
+    again afterwards rather than carried over - otherwise the x axis would describe structures
+    that no longer exist.
+    """
+    from .analysis import ca_rmsd_to_native
+
+    scores, distances = [], []
+    for index in range(len(decoys)):
+        energy, coordinates = prepare(decoys.conformation(index))
+        scores.append(float(energy))
+        distances.append(ca_rmsd_to_native(topology, coordinates, native_ca))
+        if (index + 1) % 50 == 0:
+            log.info("%s: %d/%d prepared", name, index + 1, len(decoys))
+    relaxed = DecoySet(
+        target=decoys.target,
+        angles=decoys.angles,
+        rmsd=np.array(distances),
+        native_index=decoys.native_index,
+    )
+    ordered = iter(scores)
+    return discriminate(relaxed, lambda _conformation: next(ordered), name, top_fraction)
+
+
 def discriminate(decoys: DecoySet, scorer, name: str, top_fraction: float = 0.1) -> Discrimination:
     """Score every decoy and report how well the ordering tracks distance from the native."""
     scores = np.array([float(scorer(decoys.conformation(i))) for i in range(len(decoys))])

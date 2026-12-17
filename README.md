@@ -255,8 +255,15 @@ cd tui && cargo build --release
 ```
 
 It shows the target, progress against whichever budget the run was given, evaluations per second,
-a log-scaled chart of the best energy, and a table of the agents with their leader in the ternary
-tree. `q` quits, `p` pauses the tail.
+a log-scaled chart of the best energy, a table of the agents with their leader in the ternary
+tree, and the fold itself: the best candidate's alpha-carbon trace drawn over the experimental
+one, in braille, superposed so the two can be compared directly. `hjkl` or the arrow keys turn
+the view, `r` spins it, `p` pauses the tail and `q` quits.
+
+Rotation is what conveys depth - there is no shading or perspective, which at this resolution
+would read as noise - and both traces are drawn at one scale, so a candidate that is too compact
+or too extended looks it. The structure panel appears whenever a run was given `--structure` and
+the backend can produce coordinates; below 110 columns the agents table makes way for it.
 
 The viewer only ever reads the file, so it cannot slow or break a search, and it can be started,
 stopped and restarted freely - including against a finished run to replay what happened. The

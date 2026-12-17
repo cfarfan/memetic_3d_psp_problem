@@ -11,6 +11,7 @@
 
 mod app;
 mod events;
+mod structure;
 mod ui;
 
 use anyhow::{Context, Result};
@@ -65,6 +66,7 @@ fn run(terminal: &mut Terminal<impl Backend>, mut tail: Tail) -> Result<()> {
                 app.apply(event);
             }
         }
+        app.view.step();
         terminal.draw(|frame| ui::draw(frame, &app))?;
 
         if event::poll(POLL)? {
@@ -73,6 +75,11 @@ fn run(terminal: &mut Terminal<impl Backend>, mut tail: Tail) -> Result<()> {
                     match key.code {
                         KeyCode::Char('q') | KeyCode::Esc => app.should_quit = true,
                         KeyCode::Char('p') => app.paused = !app.paused,
+                        KeyCode::Left | KeyCode::Char('h') => app.view.turn(-0.15, 0.0),
+                        KeyCode::Right | KeyCode::Char('l') => app.view.turn(0.15, 0.0),
+                        KeyCode::Down | KeyCode::Char('j') => app.view.turn(0.0, -0.15),
+                        KeyCode::Up | KeyCode::Char('k') => app.view.turn(0.0, 0.15),
+                        KeyCode::Char('r') => app.view.spinning = !app.view.spinning,
                         _ => {}
                     }
                 }
