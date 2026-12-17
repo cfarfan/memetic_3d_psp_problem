@@ -88,6 +88,19 @@ scorer is anti-funnel (-0.28 to -0.51). Its preparation is suspect - minimising 
 it 6.04 angstroms, against 0.83 to 2.86 elsewhere - so that has to be settled before the number
 means anything. Either way, nothing here has been shown to work beyond 20 residues.
 
+**The 45-residue question is now answered, and it is the scoring function.** Running the memetic
+search itself on 1DV0 for two hours, gradient refinement against the thesis's annealing, found a
+structure 437 kcal/mol below the native and 14.31 angstroms away from it, against the native
+backbone's own 3.18. The force field's minimum on this protein is not the native fold. The search
+is not the weak part: the gradient arm descended 437 kcal/mol past the right answer, and in doing
+so landed 2.6 angstroms further from the native than the arm that barely searched. Improving the
+optimiser makes the prediction worse when the objective is misspecified. Full write-up in
+`results/1DV0-search.md`.
+
+That makes predicted contacts or distances the next thing to build rather than one option among
+several. Until the objective puts the native at its minimum, work on the optimiser cannot be
+validated by accuracy at this length.
+
 Where that points. Either score something that tolerates idealised geometry - the knowledge-based
 alternative, which is what PyRosetta's ref2015 and the learned potentials of section 3 are for -
 or relax each candidate before scoring it, which the backend can now do and which is what the
