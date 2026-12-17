@@ -240,6 +240,24 @@ population follows Buriol and collaborators. Both are cited in the thesis. This 
 reimplements those published methods and carries no code or data from either group: the APL
 tables are regenerated from the Protein Data Bank by the pipeline in `src/memetic_psp/apl_build.py`.
 
+## Moving to another machine
+
+Everything needed to reproduce a result is in git: the code, the thesis targets with their
+checksums, the decoy sets, and the benchmark tables. Three things are not, and each has a reason.
+
+The APL tables (`data/apl/apl-2000.npz`, 14 MB) are derived data, rebuilt with `cull` and
+`build-apl` - but that re-downloads about 1.2 GB from the PDB and takes a while, so copying the
+file across directly is usually the better move.
+
+PyRosetta is a 1.5 GB wheel under a licence this repository cannot accept on anyone's behalf:
+
+    uv pip install pyrosetta --find-links https://west.rosettacommons.org/pyrosetta/quarterly/release
+
+Run outputs under `results/` are per-run artifacts; only the analysis files are kept.
+
+    uv sync --extra openmm --extra analysis   # the Python side
+    mise install && cd tui && cargo build --release   # the viewer
+
 ## Watching a run
 
 A run prints a line per generation and otherwise says nothing for minutes or hours. It also
