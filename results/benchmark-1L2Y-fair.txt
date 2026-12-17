@@ -1,0 +1,3 @@
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+Rosetta as-given        -0.11   -0.30    108      0.10     2.47      0
+Rosetta FastRelax       +0.28   -1.48      3      0.50     1.06      0
