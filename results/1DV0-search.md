@@ -1,3 +1,10 @@
+> **Partly superseded by `1DV0-solvent.md`.** The 437 kcal/mol figure below came from the
+> run's side-chain-only relaxation and is about 10 kcal/mol under equal all-atom
+> minimisation; the nonpolar term was never missing; and the 14.31 A result was inflated by
+> an 0.8 nm cutoff that unravelled the chain, which a rerun without it improved to 7.82 A.
+> The conclusion that the objective does not put the native at its minimum survives, and is
+> measured more carefully there.
+
 # 1DV0, 45 residues: the search works and the scoring function is wrong
 
 Two arms on the same target, same seed, same APL tables, same implicit solvent, same two-hour

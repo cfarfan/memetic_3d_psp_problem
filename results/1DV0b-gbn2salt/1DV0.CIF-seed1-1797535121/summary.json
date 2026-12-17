@@ -1,0 +1,78 @@
+{
+  "target": {
+    "name": "1DV0.CIF",
+    "sequence": "QEKEAIERLKALGFPESLVIQAYFACEKNENLAANFLLSQNFDDE",
+    "secondary": "CCHHHHTTTTTTTCCHHHHHHHHTTTTCCHHHHHHHTTCCCCCCC",
+    "length": 45
+  },
+  "result": {
+    "best_energy": -1525.6395582706461,
+    "energy_units": "kcal/mol",
+    "rmsd_ca_angstrom": 7.815602834299253,
+    "generations": 221,
+    "evaluations": 235901,
+    "restarts": 1,
+    "seconds": 7203.024642803997,
+    "best_relaxed_energy": -1677.531747189036,
+    "native_reference": {
+      "raw_energy": 1000000.0,
+      "relaxed_energy": -1248.0514230098804,
+      "rmsd_ca_angstrom": 3.1773758911546555,
+      "note": "native phi/psi on ideal geometry, side chains relaxed with the backbone frozen; the representation's floor, not the experimental structure's energy"
+    },
+    "evaluations_per_second": 32.75026974059724
+  },
+  "config": {
+    "seed": 1,
+    "n_agents": 13,
+    "n_pockets": 5,
+    "n_supporters": 3,
+    "max_generations": null,
+    "max_seconds": 7200.0,
+    "max_evaluations": null,
+    "params": {
+      "crossover_prob": 0.4,
+      "mutation_prob": 0.05,
+      "mutation_range": 0.5,
+      "local_search_prob": 0.9,
+      "jump_prob": 0.3,
+      "jump_radius": 90.0,
+      "jump_factor": 0.85,
+      "descent_iterations": 200,
+      "refinement": "gradient",
+      "temperature": 2000.0,
+      "cooling_factor": 0.9,
+      "temperature_floor": 0.1,
+      "diversity_threshold": 10.0,
+      "generations_without_improvement": 20
+    }
+  },
+  "energy_backend": {
+    "class": "OpenMMEnergy",
+    "units": "kcal/mol",
+    "solvent": "gbn2",
+    "force_field_name": "amber14-all.xml",
+    "deterministic": true,
+    "platform_name": "CPU",
+    "constrained_torsions": [
+      [
+        14,
+        0
+      ],
+      [
+        14,
+        2
+      ],
+      [
+        14,
+        3
+      ]
+    ],
+    "supports_gradient": true,
+    "supports_relaxation": true
+  },
+  "environment": {
+    "python": "3.14.10",
+    "machine": "x86_64"
+  }
+}

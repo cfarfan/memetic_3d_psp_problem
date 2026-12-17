@@ -97,6 +97,16 @@ so landed 2.6 angstroms further from the native than the arm that barely searche
 optimiser makes the prediction worse when the objective is misspecified. Full write-up in
 `results/1DV0-search.md`.
 
+**Corrected, and the baseline moved.** That first 1DV0 run used the default 0.8 nm cutoff, which
+truncates the Born-radius calculation so buried atoms cannot tell they are buried; the chain
+unravelled to a radius of gyration of 18.30 A against the native's 9.16. Rerunning without it
+gives 7.82 A with implicit solvent and salt, and compactness within 1.5 A of the native. The 437
+kcal/mol figure was also an artifact of relaxing side chains only: under equal all-atom
+minimisation it is about 10. The native still loses under every solvent setting tested, by 30 to
+60 kcal/mol, so the conclusion stands - but every number in the seven-target sweep was measured
+with that same cutoff, and those decoy sets were built with it, so they need regenerating before
+being quoted again. See `results/1DV0-solvent.md`.
+
 That makes predicted contacts or distances the next thing to build rather than one option among
 several. Until the objective puts the native at its minimum, work on the optimiser cannot be
 validated by accuracy at this length.

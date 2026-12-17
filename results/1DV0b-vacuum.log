@@ -1,0 +1,13 @@
+1DV0.CIF: 45 residues, amber, CPU platform -> results/1DV0b-vacuum/1DV0.CIF-seed1-1797535121
+  sequence  QEKEAIERLKALGFPESLVIQAYFACEKNENLAANFLLSQNFDDE
+  structure CCHHHHTTTTTTTCCHHHHHHHHTTTTCCHHHHHHHTTCCCCCCC
+/home/cfarfan/repositories/memetic_3d_psp_problem/.venv/lib/python3.14/site-packages/numpy/_core/numeric.py:1712: RuntimeWarning: invalid value encountered in subtract
+  cp0 -= tmp
+/home/cfarfan/repositories/memetic_3d_psp_problem/.venv/lib/python3.14/site-packages/numpy/_core/numeric.py:1715: RuntimeWarning: invalid value encountered in subtract
+  cp1 -= tmp
+/home/cfarfan/repositories/memetic_3d_psp_problem/.venv/lib/python3.14/site-packages/numpy/_core/numeric.py:1718: RuntimeWarning: invalid value encountered in subtract
+  cp2 -= tmp
+/home/cfarfan/repositories/memetic_3d_psp_problem/src/memetic_psp/energy/openmm_backend.py:192: RuntimeWarning: invalid value encountered in matmul
+  summed_forces = membership @ forces
+best -605.38 kcal/mol after 4385 generations, 7500624 evaluations in 7200.4s, CA-RMSD 10.18 A
+  side chains relaxed: this run -825.01 vs native backbone -121.27 kcal/mol (at 3.18 A)
