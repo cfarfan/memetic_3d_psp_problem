@@ -23,8 +23,14 @@ class SearchParams:
     """Parameters of the memetic operators, with the thesis defaults (chapter 4, table 4.4)."""
 
     crossover_prob: float = 0.4  # per-residue probability of taking parent A
-    mutation_prob: float = 0.05
-    mutation_range: float = 0.5  # degrees added to or subtracted from a mutated angle
+    # The thesis table lists MUT_PROB 0.5 and MUT_ADJUSTMENT 0.05, and its algorithm names
+    # rango_mutacion as "the value added to or subtracted from the mutated angle". These two were
+    # transposed here, so the search mutated a twentieth of the residues by up to half a degree
+    # where the thesis mutated half of them by up to a twentieth. The expected perturbation per
+    # residue is 0.025 degrees either way, which is why nothing measured so far shifts; the
+    # distribution differs, and only one of the two is the published method.
+    mutation_prob: float = 0.5
+    mutation_range: float = 0.05  # degrees added to or subtracted from a mutated angle
     local_search_prob: float = 0.9  # per-residue probability of refining
     jump_prob: float = 0.3  # probability of relocating to a new APL cell first
     jump_radius: float = 90.0  # initial maximum jump distance, in degrees

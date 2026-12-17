@@ -10,9 +10,33 @@ from memetic_psp.operators import SearchParams
 FAST = SearchParams(temperature=20.0, cooling_factor=0.5, local_search_prob=0.9)
 
 
+class FlatEnergy:
+    """Scores every conformation the same, so no generation can ever improve.
+
+    A restart needs a stall, and a stall is awkward to arrange with a real surrogate: how often
+    the search finds an improvement depends on the operators' own parameters, so a test tuned to
+    one set of them breaks when another is corrected. Scoring everything equally makes the stall
+    certain and leaves the test about the restart alone.
+    """
+
+    units = "arbitrary"
+
+    def __init__(self) -> None:
+        from memetic_psp.energy import EnergyReport
+
+        self.report = EnergyReport()
+
+    def __call__(self, conformation) -> float:
+        self.report.evaluations += 1
+        conformation.energy = 1.0
+        return 1.0
+
+
 def make_search(library, target, *, seed: int = 0, **config: object) -> MemeticSearch:
     """A small, quick search over the surrogate energy."""
     energy, _hidden = MockEnergy.random_target(len(target), np.random.default_rng(99))
+    if config.pop("flat_energy", False):
+        energy = FlatEnergy()
     defaults: dict[str, object] = {
         "params": FAST,
         "n_agents": 4,
@@ -131,14 +155,18 @@ def test_restart_triggers_when_the_population_stops_improving(library, target):
 
 
 def test_the_jump_radius_resets_after_a_restart(library, target):
+    # Mutation is pinned off and the patience raised so this turns on the restart alone. With the
+    # thesis's MUT_PROB of 0.5 this population improves every generation and never stalls, and
+    # with a patience of 1 the restart lands on generation 2, where the reset radius decays
+    # straight back to generation 1's value and the reset cannot be seen.
     params = SearchParams(
         temperature=5.0,
         cooling_factor=0.4,
         local_search_prob=0.1,
         jump_prob=0.0,
-        generations_without_improvement=1,
+        generations_without_improvement=4,
     )
-    search = make_search(library, target, params=params, max_generations=12)
+    search = make_search(library, target, params=params, max_generations=12, flat_energy=True)
     search.run()
 
     restarted_at = [
