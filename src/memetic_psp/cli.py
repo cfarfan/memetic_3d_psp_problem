@@ -186,6 +186,66 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    """Score one fixed decoy set with every available scorer and print how each ordered it."""
+    from .benchmark import HEADER, DecoySet, build_decoys, discriminate
+    from .energy import create as create_energy
+    from .energy.base import supports_relaxation
+    from .run import conformation_from_structure, load_library, native_ca, target_from_structure
+
+    target = target_from_structure(args.structure, args.name or args.structure.name.split(".")[0])
+    store = args.decoys or Path("data/decoys") / f"{target.name}.npz"
+    if store.exists() and not args.rebuild:
+        decoys = DecoySet.load(store)
+        print(f"loaded {len(decoys)} decoys from {store}")
+    else:
+        library = load_library(args.apl, min_observations=args.min_observations).subset(
+            target.sequence, target.secondary
+        )
+        builder = create_energy("amber", target, solvent="gbn2", energy_ceiling=None)
+        native = conformation_from_structure(args.structure, None)
+        decoys = build_decoys(
+            target,
+            library,
+            builder,
+            native,
+            native_ca(args.structure),
+            samples=args.samples,
+            seed=args.seed,
+        )
+        decoys.save(store)
+        print(f"built {len(decoys)} decoys -> {store}")
+    print(f"native after preparation: {decoys.rmsd[decoys.native_index]:.2f} A from experiment")
+
+    candidates = [
+        ("AMBER vacuum", "amber", {"solvent": "vacuum", "energy_ceiling": None}),
+        ("AMBER gbn2", "amber", {"solvent": "gbn2", "energy_ceiling": None}),
+        ("Rosetta ref2015", "rosetta", {}),
+    ]
+    print(HEADER)
+    lines = [HEADER]
+    for label, backend, options in candidates:
+        try:
+            energy = create_energy(backend, target, **options)
+        except ImportError as exc:
+            print(f"{label:22} skipped: {str(exc).split('.')[0]}")
+            continue
+        results = [discriminate(decoys, energy, label)]
+        if supports_relaxation(energy):
+            results.append(
+                discriminate(
+                    decoys, lambda c, e=energy: e.relax_side_chains(c)[0], f"{label} relaxed"
+                )
+            )
+        for result in results:
+            print(result.row(), flush=True)
+            lines.append(result.row())
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text("\n".join(lines) + "\n")
+    return 0
+
+
 def cmd_plot(args: argparse.Namespace) -> int:
     import json
 
@@ -335,6 +395,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="processes for the refinement step; 1 keeps it in this process",
     )
     run.set_defaults(func=cmd_run)
+
+    bench = sub.add_parser(
+        "benchmark", help="measure how well each scoring function orders a fixed decoy set"
+    )
+    bench.add_argument("--structure", type=Path, required=True, help="the native structure")
+    bench.add_argument("--name", default=None)
+    bench.add_argument("--apl", type=Path, default=Path("data/apl/apl.npz"))
+    bench.add_argument("--min-observations", type=int, default=50)
+    bench.add_argument("--decoys", type=Path, default=None, help="decoy set to load or create")
+    bench.add_argument("--rebuild", action="store_true", help="rebuild even if the set exists")
+    bench.add_argument("--samples", type=int, default=200)
+    bench.add_argument("--seed", type=int, default=23)
+    bench.add_argument("--out", type=Path, default=None, help="also write the table here")
+    bench.set_defaults(func=cmd_benchmark)
 
     plot = sub.add_parser("plot", help="draw figures from a run or from the APL tables")
     plot.add_argument("--run", type=Path, help="a results directory holding generations.jsonl")

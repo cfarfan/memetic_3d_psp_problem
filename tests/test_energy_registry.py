@@ -129,13 +129,64 @@ def test_describe_prefers_a_backend_s_own_account_of_itself():
     assert "platform_name" not in described
 
 
-def test_the_rosetta_backend_explains_how_to_get_it():
-    pytest.importorskip  # noqa: B018 - the point is that pyrosetta is absent here
-    try:
-        import pyrosetta  # noqa: F401
-    except ImportError:
-        with pytest.raises(ImportError, match="free for academic use"):
-            create("rosetta", TARGET)
-    else:  # pragma: no cover - only where the licence is installed
-        energy = create("rosetta", TARGET)
-        assert energy.units == "REU"
+def test_the_rosetta_backend_explains_how_to_get_it(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def refuse(name, *args, **kwargs):
+        if name == "pyrosetta":
+            raise ImportError("No module named 'pyrosetta'")
+        return real_import(name, *args, **kwargs)
+
+    # Simulated absence, so the message is tested whether or not the library is installed.
+    monkeypatch.setattr(builtins, "__import__", refuse)
+    with pytest.raises(ImportError, match="uv pip install pyrosetta"):
+        create("rosetta", TARGET)
+
+
+@pytest.fixture(scope="module")
+def rosetta():
+    pytest.importorskip("pyrosetta")
+    return create("rosetta", TARGET)
+
+
+def test_rosetta_scores_deterministically_and_tells_conformations_apart(rosetta):
+    helix = Conformation.empty(len(TARGET))
+    helix.angles[:, 0] = -60.0
+    helix.angles[:, 1] = -45.0
+    strand = helix.copy()
+    strand.angles[:, 0] = -120.0
+    strand.angles[:, 1] = 130.0
+
+    first = rosetta(helix)
+    assert np.isfinite(first)
+    assert rosetta(strand) != first
+    # Scoring something else in between must not change the answer for the first.
+    assert rosetta(helix) == first
+    assert rosetta.units == "REU"
+
+
+def test_rosetta_torsions_reach_the_pose(rosetta):
+    conformation = Conformation.empty(len(TARGET))
+    conformation.angles[:, 0] = -70.0
+    conformation.angles[:, 1] = 140.0
+    rosetta.apply(conformation)
+    assert rosetta.pose.phi(2) == pytest.approx(-70.0)
+    assert rosetta.pose.psi(2) == pytest.approx(140.0)
+
+
+def test_rosetta_coordinates_carry_one_alpha_carbon_per_residue(rosetta):
+    from memetic_psp.analysis import extract_atoms
+
+    conformation = Conformation.empty(len(TARGET))
+    conformation.angles[:, 0] = -60.0
+    conformation.angles[:, 1] = -45.0
+    coordinates = rosetta.coordinates(conformation)
+    alpha, residues = extract_atoms(rosetta.topology, coordinates)
+    assert residues == list(range(len(TARGET)))
+    # Consecutive alpha carbons sit 3.8 angstroms apart; in nanometres, as the package expects.
+    spacing = np.linalg.norm(np.diff(alpha, axis=0), axis=1)
+    assert spacing == pytest.approx(0.38, abs=0.01)
+    assert supports_structure(rosetta)
+    assert not supports_gradient(rosetta)
