@@ -278,3 +278,25 @@ def test_salt_screening_reaches_openmm_and_changes_the_energy() -> None:
 def test_salt_without_implicit_solvent_is_refused() -> None:
     with pytest.raises(ValueError, match="needs an implicit solvent"):
         OpenMMEnergy(Target("x", "AAA", "CCC"), solvent="vacuum", salt_molar=0.15)
+
+
+def test_full_relaxation_reaches_lower_energy_than_freezing_the_backbone() -> None:
+    """The two relaxations are not interchangeable, which is the whole point of reporting both.
+
+    Native torsions sit on ideal bond geometry and carry strain only a backbone relaxation can
+    shed. If these two ever returned comparable numbers, the frozen-backbone figure could be
+    compared with a searched structure; it cannot, and this pins down that it cannot. Reading them
+    as like for like is what produced a 437 kcal/mol gap on 1DV0 where the honest one was ~10.
+    """
+    target = Target("strained", "AEKAAE", "CCCCCC")
+    energy = OpenMMEnergy(target, solvent="gbn2", energy_ceiling=None, cutoff_nm=None)
+
+    conformation = Conformation.empty(len(target.sequence))
+    conformation.angles[:, PHI] = -139.0
+    conformation.angles[:, PSI] = 135.0
+
+    frozen, _ = energy.relax_side_chains(conformation)
+    full, coordinates = energy.relax(conformation)
+
+    assert full < frozen, "relaxing the backbone too must not score worse than freezing it"
+    assert coordinates.shape == (energy.topology.getNumAtoms(), 3)

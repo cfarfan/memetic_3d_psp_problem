@@ -178,12 +178,25 @@ def cmd_run(args: argparse.Namespace) -> int:
         f"{result.evaluations} evaluations in {result.seconds:.1f}s"
         + (f", CA-RMSD {result.rmsd_ca:.2f} A" if result.rmsd_ca is not None else "")
     )
-    if result.reference is not None and result.best_relaxed_energy is not None:
-        print(
-            f"  side chains relaxed: this run {result.best_relaxed_energy:.2f}"
-            f" vs native backbone {result.reference['relaxed_energy']:.2f} {energy.units}"
-            f" (at {result.reference['rmsd_ca_angstrom']:.2f} A)"
-        )
+    if result.reference is not None:
+        # Only the fully relaxed pair is a like-for-like comparison. The frozen-backbone numbers
+        # flatter the searched structure, whose backbone is already at a minimum of this force
+        # field, against native torsions that have never been minimised at all.
+        fair = result.reference.get("fair_energy")
+        if fair is not None and result.best_fair_energy is not None:
+            verdict = "native lower" if fair < result.best_fair_energy else "this run lower"
+            print(
+                f"  fully relaxed: this run {result.best_fair_energy:.2f}"
+                f" vs native {fair:.2f} {energy.units}"
+                f" (at {result.reference['fair_rmsd_ca_angstrom']:.2f} A) - {verdict}"
+            )
+        if result.best_relaxed_energy is not None:
+            print(
+                f"  backbone frozen: this run {result.best_relaxed_energy:.2f}"
+                f" vs native {result.reference['relaxed_energy']:.2f} {energy.units}"
+                f" (at {result.reference['rmsd_ca_angstrom']:.2f} A)"
+                " - not comparable, the native backbone is unminimised"
+            )
     return 0
 
 

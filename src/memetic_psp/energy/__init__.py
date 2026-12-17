@@ -16,10 +16,12 @@ from __future__ import annotations
 from .base import (
     EnergyFunction,
     EnergyReport,
+    SupportsFullRelaxation,
     SupportsGradient,
     SupportsRelaxation,
     SupportsStructure,
     describe,
+    supports_full_relaxation,
     supports_gradient,
     supports_relaxation,
     supports_structure,
@@ -32,6 +34,7 @@ __all__ = [
     "EnergyReport",
     "MockEnergy",
     "SupportsGradient",
+    "SupportsFullRelaxation",
     "SupportsRelaxation",
     "SupportsStructure",
     "available",
@@ -39,6 +42,7 @@ __all__ = [
     "describe",
     "register",
     "supports_gradient",
+    "supports_full_relaxation",
     "supports_relaxation",
     "supports_structure",
 ]

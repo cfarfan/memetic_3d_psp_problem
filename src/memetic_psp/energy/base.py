@@ -92,6 +92,18 @@ class SupportsRelaxation(Protocol):
 
 
 @runtime_checkable
+class SupportsFullRelaxation(Protocol):
+    """Can relax every degree of freedom, backbone included, so the fold itself may move.
+
+    Distinct from :class:`SupportsRelaxation`, which holds the backbone still. Comparing a
+    searched structure with an unsearched one needs this: the searched backbone already sits at a
+    minimum of the force field, so freezing both backbones is not symmetric treatment.
+    """
+
+    def relax(self, conformation: Conformation) -> tuple[float, np.ndarray]: ...
+
+
+@runtime_checkable
 class SupportsCaching(Protocol):
     """Keeps state between evaluations that may need clearing to keep runs reproducible."""
 
@@ -110,6 +122,11 @@ def supports_structure(energy: object) -> bool:
 
 def supports_relaxation(energy: object) -> bool:
     return isinstance(energy, SupportsRelaxation)
+
+
+def supports_full_relaxation(energy: object) -> bool:
+    """Whether the backbone can be relaxed too, which a fair native comparison needs."""
+    return isinstance(energy, SupportsFullRelaxation)
 
 
 def require(energy: object, capability: type, reason: str) -> None:

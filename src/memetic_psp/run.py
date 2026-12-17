@@ -17,6 +17,7 @@ from .apl_build import load as load_apl
 from .conformation import Conformation
 from .energy.base import (
     describe,
+    supports_full_relaxation,
     supports_gradient,
     supports_relaxation,
     supports_structure,
@@ -42,6 +43,7 @@ class RunResult:
     rmsd_ca: float | None
     output_dir: Path
     best_relaxed_energy: float | None = None
+    best_fair_energy: float | None = None
     reference: dict[str, Any] | None = None
 
 
@@ -87,24 +89,42 @@ def native_reference(structure_path: Path, energy, native_ca_trace: np.ndarray) 
     A run's best energy means little on its own: it cannot be compared with the thesis's NAB
     numbers, which came from a different force field and implementation. What it can be compared
     with is the native fold expressed the same way the search expresses everything - native phi
-    and psi applied to ideal bond geometry - which is the best the representation can do. If the
-    search beats that number while sitting further from the native structure, the limit is the
-    energy function, not the search.
+    and psi applied to ideal bond geometry.
+
+    Two numbers come back, because the obvious comparison is unfair. Relaxing side chains with the
+    backbone frozen treats the two structures alike only in appearance: the search's own best has
+    had its backbone driven to a minimum of this force field over thousands of generations, while
+    these native torsions sit on ideal bond geometry and have never been minimised at all. The
+    strain that leaves behind is worth hundreds of kcal/mol, and reading the frozen-backbone
+    numbers as a like-for-like comparison is what first suggested the search had beaten the native
+    by 437 kcal/mol on 1DV0, when the honest gap was nearer 10. ``fair_energy`` relaxes everything,
+    which is the number to compare; ``relaxed_energy`` is kept because the representation's floor
+    with the fold held still is worth knowing, not because it can be compared with a searched
+    structure.
     """
     from .analysis import ca_rmsd_to_native
 
     conformation = conformation_from_structure(structure_path, energy)
     raw = float(energy(conformation))
     relaxed, coordinates = energy.relax_side_chains(conformation)
-    return {
+    reference = {
         "raw_energy": raw,
         "relaxed_energy": relaxed,
         "rmsd_ca_angstrom": ca_rmsd_to_native(energy.topology, coordinates, native_ca_trace),
         "note": (
             "native phi/psi on ideal geometry, side chains relaxed with the backbone frozen; "
-            "the representation's floor, not the experimental structure's energy"
+            "the representation's floor, not a number to compare with a searched structure"
         ),
     }
+    if supports_full_relaxation(energy):
+        fair, fair_coordinates = energy.relax(conformation)
+        reference["fair_energy"] = fair
+        # The backbone moves during a full relaxation, so the distance has to be re-measured
+        # rather than carried over from the frozen-backbone pass.
+        reference["fair_rmsd_ca_angstrom"] = ca_rmsd_to_native(
+            energy.topology, fair_coordinates, native_ca_trace
+        )
+    return reference
 
 
 def execute(
@@ -188,9 +208,13 @@ def execute(
 
     reference: dict[str, Any] | None = None
     best_relaxed: float | None = None
+    best_fair: float | None = None
     if best is not None and supports_relaxation(energy):
-        # Like for like: the search's own best, with the same side-chain noise taken out.
+        # The search's own best, with side-chain noise taken out. Not comparable with the
+        # native's frozen-backbone number: see native_reference for why.
         best_relaxed, _ = energy.relax_side_chains(best)
+        if supports_full_relaxation(energy):
+            best_fair, _ = energy.relax(best)
         if native_structure is not None and native_ca_trace is not None:
             reference = native_reference(native_structure, energy, native_ca_trace)
 
@@ -204,6 +228,7 @@ def execute(
         rmsd_ca=rmsd_value,
         output_dir=output_dir,
         best_relaxed_energy=best_relaxed,
+        best_fair_energy=best_fair,
         reference=reference,
     )
     events.emit(
@@ -242,6 +267,7 @@ def _write_summary(
             "restarts": result.restarts,
             "seconds": result.seconds,
             "best_relaxed_energy": result.best_relaxed_energy,
+            "best_fair_energy": result.best_fair_energy,
             "native_reference": result.reference,
             "evaluations_per_second": (
                 result.evaluations / result.seconds if result.seconds else None
