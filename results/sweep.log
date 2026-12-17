@@ -1,0 +1,92 @@
+=== 2EVQ  11:44:19 ===
+uv run memetic-psp benchmark --structure data/targets/2EVQ.cif.gz --name 2EVQ --apl data/apl/apl-2000.npz \
+	--out results/benchmark-2EVQ.txt
+loaded 201 decoys from data/decoys/2EVQ.npz
+native after preparation: 2.58 A from experiment
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.30   -0.13     68      0.35     0.86      0
+AMBER vacuum relaxed    +0.25   -0.07     59      0.30     0.86      0
+AMBER gbn2              +0.10   -0.13    105      0.10     0.86      0
+AMBER gbn2 relaxed      +0.10   -0.07    107      0.10     0.86      0
+Rosetta ref2015         -0.54   -0.39    117      0.05     2.35      0
+Rosetta ref2015 relaxed  -0.33   -0.35    143      0.05     2.35      0
+=== 2EVQ finished in 62s ===
+=== 1K43  11:45:21 ===
+uv run memetic-psp benchmark --structure data/targets/1K43.cif.gz --name 1K43 --apl data/apl/apl-2000.npz \
+	--out results/benchmark-1K43.txt
+built 201 decoys -> data/decoys/1K43.npz
+native after preparation: 2.72 A from experiment
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.18   -0.10     62      0.35     1.67      0
+AMBER vacuum relaxed    +0.28   -0.18     89      0.35     2.20      0
+AMBER gbn2              -0.14   -0.10     46      0.15     2.32      0
+AMBER gbn2 relaxed      +0.02   -0.18     65      0.20     2.30      0
+Rosetta ref2015         -0.65   +0.87    180      0.00     3.48      0
+Rosetta ref2015 relaxed  -0.05   -0.26     74      0.10     2.20      0
+=== 1K43 finished in 226s ===
+=== 1DEP  11:49:07 ===
+uv run memetic-psp benchmark --structure data/targets/1DEP.cif.gz --name 1DEP --apl data/apl/apl-2000.npz \
+	--out results/benchmark-1DEP.txt
+built 201 decoys -> data/decoys/1DEP.npz
+native after preparation: 1.86 A from experiment
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.13   -0.06    123      0.00     1.61      0
+AMBER vacuum relaxed    -0.05   -0.24     61      0.15     1.33      0
+AMBER gbn2              +0.01   -0.16     84      0.00     1.63      0
+AMBER gbn2 relaxed      +0.04   -0.38     91      0.00     1.63      0
+Rosetta ref2015         -0.57   -1.06     25      0.05     1.58      0
+Rosetta ref2015 relaxed  +0.38   -0.28     91      0.00     1.62      0
+=== 1DEP finished in 272s ===
+=== 1E0Q  11:53:39 ===
+uv run memetic-psp benchmark --structure data/targets/1E0Q.cif.gz --name 1E0Q --apl data/apl/apl-2000.npz \
+	--out results/benchmark-1E0Q.txt
+built 201 decoys -> data/decoys/1E0Q.npz
+native after preparation: 1.73 A from experiment
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.33   -0.09      3      0.60     1.73      0
+AMBER vacuum relaxed    +0.29   -0.11      8      0.35     1.73      0
+AMBER gbn2              +0.28   -0.09      2      0.45     1.73      0
+AMBER gbn2 relaxed      +0.42   -0.09      2      0.55     1.73      0
+Rosetta ref2015         -0.12   -0.09    105      0.00     3.76      0
+Rosetta ref2015 relaxed  +0.25   -0.18      2      0.35     1.73      0
+=== 1E0Q finished in 227s ===
+=== 1RPV  11:57:26 ===
+uv run memetic-psp benchmark --structure data/targets/1RPV.cif.gz --name 1RPV --apl data/apl/apl-2000.npz \
+	--out results/benchmark-1RPV.txt
+built 201 decoys -> data/decoys/1RPV.npz
+native after preparation: 0.83 A from experiment
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.17   -0.11    112      0.25     1.14      0
+AMBER vacuum relaxed    +0.03   -0.09    120      0.15     1.14      0
+AMBER gbn2              +0.14   -0.11    159      0.05     1.57      0
+AMBER gbn2 relaxed      +0.16   -0.09    136      0.15     1.31      0
+Rosetta ref2015         -0.57   +0.42    144      0.00     1.88      0
+Rosetta ref2015 relaxed  +0.13   -0.09     65      0.20     1.31      0
+=== 1RPV finished in 337s ===
+=== 1L2Y  12:03:03 ===
+uv run memetic-psp benchmark --structure data/targets/1L2Y.cif.gz --name 1L2Y --apl data/apl/apl-2000.npz \
+	--out results/benchmark-1L2Y.txt
+loaded 201 decoys from data/decoys/1L2Y.npz
+native after preparation: 2.86 A from experiment
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.27   -0.07     22      0.15     2.17      0
+AMBER vacuum relaxed    +0.27   -0.08     89      0.20     2.17      0
+AMBER gbn2              +0.30   -0.07    104      0.40     2.17      0
+AMBER gbn2 relaxed      +0.25   -0.09    111      0.35     2.17      0
+Rosetta ref2015         -0.11   -0.30    108      0.10     2.47      0
+Rosetta ref2015 relaxed  -0.22   -0.29     90      0.20     2.75      0
+=== 1L2Y finished in 158s ===
+=== 1DV0  12:05:41 ===
+uv run memetic-psp benchmark --structure data/targets/1DV0.cif.gz --name 1DV0 --apl data/apl/apl-2000.npz \
+	--out results/benchmark-1DV0.txt
+built 201 decoys -> data/decoys/1DV0.npz
+native after preparation: 6.04 A from experiment
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            -0.30   -0.08    129      0.05     8.44      0
+AMBER vacuum relaxed    -0.28   -0.19    105      0.10     8.06      0
+AMBER gbn2              -0.36   -0.08    100      0.05     8.26      0
+AMBER gbn2 relaxed      -0.34   -0.19     90      0.05     8.26      0
+Rosetta ref2015         -0.39   -0.36    113      0.05     8.49      0
+Rosetta ref2015 relaxed  -0.51   -0.33    130      0.00    10.09      0
+=== 1DV0 finished in 1184s ===
+SWEEP COMPLETE 12:25:25

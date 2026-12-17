@@ -1,0 +1,7 @@
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            -0.30   -0.08    129      0.05     8.44      0
+AMBER vacuum relaxed    -0.28   -0.19    105      0.10     8.06      0
+AMBER gbn2              -0.36   -0.08    100      0.05     8.26      0
+AMBER gbn2 relaxed      -0.34   -0.19     90      0.05     8.26      0
+Rosetta ref2015         -0.39   -0.36    113      0.05     8.49      0
+Rosetta ref2015 relaxed  -0.51   -0.33    130      0.00    10.09      0

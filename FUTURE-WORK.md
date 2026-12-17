@@ -76,6 +76,18 @@ anti-funnel (-0.11) and ranks the native 108th of 201; relaxed by its own protoc
 results in a row that looked like findings - the native ranking 188th, and ref2015 appearing
 anti-funnel - were artifacts of asymmetric preparation.
 
+**Corrected by the seven-target sweep.** Everything above was measured on 1L2Y alone, and one
+of its conclusions did not survive. Across all seven thesis targets, vacuum enriches better than
+GBn2 on four, GBn2 on one, tied on two - 1L2Y being the single target where implicit solvent
+wins. The claim that the thesis's vacuum setting cost it accuracy was a one-protein artifact;
+the choice looks defensible and probably right. Full table in
+`results/benchmark-seven-targets.md`.
+
+The sweep also found that on 1DV0, at 45 residues the only target that tests scaling, every
+scorer is anti-funnel (-0.28 to -0.51). Its preparation is suspect - minimising the native moved
+it 6.04 angstroms, against 0.83 to 2.86 elsewhere - so that has to be settled before the number
+means anything. Either way, nothing here has been shown to work beyond 20 residues.
+
 Where that points. Either score something that tolerates idealised geometry - the knowledge-based
 alternative, which is what PyRosetta's ref2015 and the learned potentials of section 3 are for -
 or relax each candidate before scoring it, which the backend can now do and which is what the

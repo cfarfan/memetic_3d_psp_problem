@@ -1,3 +1,6 @@
+> **Superseded in part by `benchmark-seven-targets.md`.** The GBn2-versus-vacuum reading
+> below holds only for 1L2Y; across all seven targets vacuum wins more often.
+
 # Scoring functions on 1L2Y, 200 decoys plus the native
 
 Each scorer relaxes every structure by its own protocol and is then judged on what it made of
