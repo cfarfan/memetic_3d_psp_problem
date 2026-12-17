@@ -1,0 +1,5 @@
+1DV0.CIF: 45 residues, amber, CPU platform -> results/1DV0-gradient/1DV0.CIF-seed1-1797526012
+  sequence  QEKEAIERLKALGFPESLVIQAYFACEKNENLAANFLLSQNFDDE
+  structure CCHHHHTTTTTTTCCHHHHHHHHTTTTCCHHHHHHHTTCCCCCCC
+best -1874.05 kcal/mol after 1173 generations, 893925 evaluations in 7200.4s, CA-RMSD 14.31 A
+  side chains relaxed: this run -2018.81 vs native backbone -1582.24 kcal/mol (at 3.18 A)

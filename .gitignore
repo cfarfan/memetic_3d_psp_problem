@@ -16,7 +16,11 @@ build/
 data/raw/
 data/interim/
 data/apl/
-results/
+# results/ holds run output. Ignore its contents rather than the directory itself:
+# git cannot re-include a file inside an ignored directory, so these exceptions
+# only work against results/* and not against results/. Run subdirectories stay
+# ignored; commit specific evidence from one with git add -f.
+results/*
 !results/*.md
 !results/*.txt
 runs/
