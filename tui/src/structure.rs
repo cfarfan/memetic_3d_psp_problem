@@ -200,7 +200,7 @@ mod tests {
             "equal pixel counts must give an equal data window"
         );
         // And the wider axis is the one that fills its half of the window.
-        assert!(x1 >= 20.0 && x1 < 22.0, "width should bind, got {x1}");
+        assert!((20.0..22.0).contains(&x1), "width should bind, got {x1}");
     }
 
     #[test]

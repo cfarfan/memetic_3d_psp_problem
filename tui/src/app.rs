@@ -70,10 +70,8 @@ impl App {
             latest.generation as f64 / limit as f64
         } else if let Some(limit) = header.max_evaluations {
             latest.evaluations as f64 / limit as f64
-        } else if let Some(limit) = header.max_seconds {
-            latest.elapsed / limit
         } else {
-            return None;
+            latest.elapsed / header.max_seconds?
         };
         Some(fraction.clamp(0.0, 1.0))
     }
@@ -160,7 +158,7 @@ mod tests {
 
         // No budget in the header means no honest progress bar.
         let mut app = App::default();
-        app.apply(Event::Run(Box::new(RunHeader::default())));
+        app.apply(Event::Run(Box::default()));
         app.apply(generation(2, 1.0));
         assert_eq!(app.progress(), None);
     }
@@ -169,9 +167,9 @@ mod tests {
     fn a_run_is_running_until_it_finishes() {
         let mut app = App::default();
         assert!(!app.running(), "nothing has started yet");
-        app.apply(Event::Run(Box::new(RunHeader::default())));
+        app.apply(Event::Run(Box::default()));
         assert!(app.running());
-        app.apply(Event::Finish(Box::new(Finish::default())));
+        app.apply(Event::Finish(Box::default()));
         assert!(!app.running());
     }
 

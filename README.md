@@ -52,13 +52,13 @@ thesis/              LaTeX source, figures, and the submitted report
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/). `make` with no argument lists every task.
 
 ```bash
-uv sync --all-extras     # create the environment
-uv run pytest            # run the tests
-uv run ruff check .      # lint
-uv run ruff format .     # format
+make setup      # create the environment with every extra
+make check      # lint and test, Python and the viewer, as CI would
+make format     # rewrite files to match the formatters
+make watch      # build the terminal viewer
 ```
 
 The Rosetta backend needs PyRosetta, which is not a declared dependency: it is a 1.5 GB wheel,
@@ -66,7 +66,7 @@ and its licence is free for non-commercial use but not this repository's to acce
 behalf. Install it separately if you want `--energy rosetta`:
 
 ```bash
-uv pip install pyrosetta --find-links https://west.rosettacommons.org/pyrosetta/quarterly/release
+make pyrosetta
 ```
 
 ## A result worth knowing before you run anything
