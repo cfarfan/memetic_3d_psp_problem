@@ -1,0 +1,5 @@
+1DEP.CIF: 15 residues, amber, CPU platform -> results/thesis-1DEP-faithful/1DEP.CIF-seed2015-1797561251
+  sequence  RSPDFRKAFKRLLCF
+  structure CCHHHHHHHHHHHHC
+best 104.61 kcal/mol after 1414 generations, 46671677 evaluations in 3704.4s, CA-RMSD 1.74 A
+  side chains relaxed: this run 26.93 vs native backbone 58.06 kcal/mol (at 0.69 A)

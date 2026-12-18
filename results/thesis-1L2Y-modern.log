@@ -1,0 +1,5 @@
+1L2Y.CIF: 20 residues, amber, CPU platform -> results/thesis-1L2Y-modern/1L2Y.CIF-seed2015-1797557262
+  sequence  NLYIQWLKDGGPSSGRPPPS
+  structure CHHHHHHHTTGGGGTCCCCC
+best -490.90 kcal/mol after 583 generations, 560890 evaluations in 2734.5s, CA-RMSD 2.91 A
+  side chains relaxed: this run -574.45 vs native backbone -319.50 kcal/mol (at 2.15 A)

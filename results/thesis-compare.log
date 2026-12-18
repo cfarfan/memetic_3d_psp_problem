@@ -1,0 +1,25 @@
+=== 1RPV: 835 generations / 1776s budget, started 21:41:14 ===
+--- 1RPV faithful: best -1433.39 kcal/mol after 835 generations, 31277183 evaluations in 2786.2s, CA-RMSD 2.31 A
+--- 1RPV modern:   best -2094.02 kcal/mol after 558 generations, 301007 evaluations in 1776.9s, CA-RMSD 2.22 A
+=== 1RPV done in 2787s ===
+=== 1L2Y: 1027 generations / 2732s budget, started 22:27:41 ===
+--- 1L2Y faithful: best 618.66 kcal/mol after 1027 generations, 45238553 evaluations in 3988.7s, CA-RMSD 3.33 A
+--- 1L2Y modern:   best -490.90 kcal/mol after 583 generations, 560890 evaluations in 2734.5s, CA-RMSD 2.91 A
+=== 1L2Y done in 3990s ===
+=== 1DEP: 1414 generations / 2506s budget, started 23:34:11 ===
+--- 1DEP faithful: best 104.61 kcal/mol after 1414 generations, 46671677 evaluations in 3704.4s, CA-RMSD 1.74 A
+--- 1DEP modern:   best -798.98 kcal/mol after 1028 generations, 618221 evaluations in 2508.6s, CA-RMSD 1.69 A
+=== 1DEP done in 3705s ===
+=== 1E0Q: 1390 generations / 2957s budget, started 00:35:56 ===
+--- 1E0Q faithful: best 641.17 kcal/mol after 1390 generations, 52037496 evaluations in 4117.0s, CA-RMSD 9.61 A
+--- 1E0Q modern:   best -504.78 kcal/mol after 602 generations, 548680 evaluations in 2962.7s, CA-RMSD 1.76 A
+=== 1E0Q done in 4118s ===
+=== 1K43: 2537 generations / 4047s budget, started 01:44:34 ===
+--- 1K43 faithful: best 49.97 kcal/mol after 2537 generations, 78247900 evaluations in 5037.6s, CA-RMSD 3.02 A
+--- 1K43 modern:   best -794.26 kcal/mol after 1787 generations, 1363813 evaluations in 4047.7s, CA-RMSD 2.69 A
+=== 1K43 done in 5038s ===
+=== 2EVQ: 3760 generations / 4662s budget, started 03:08:32 ===
+--- 2EVQ faithful: best 510.87 kcal/mol after 3760 generations, 99416318 evaluations in 5895.6s, CA-RMSD 2.30 A
+--- 2EVQ modern:   best -319.41 kcal/mol after 3435 generations, 2209008 evaluations in 4663.5s, CA-RMSD 3.04 A
+=== 2EVQ done in 5896s ===
+THESIS COMPARE COMPLETE 04:46:48

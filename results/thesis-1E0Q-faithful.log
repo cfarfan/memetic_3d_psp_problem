@@ -1,0 +1,5 @@
+1E0Q.CIF: 17 residues, amber, CPU platform -> results/thesis-1E0Q-faithful/1E0Q.CIF-seed2015-1797564956
+  sequence  MQIFVKTLDGKTITLEV
+  structure CCEEEEETTTEEEEECC
+best 641.17 kcal/mol after 1390 generations, 52037496 evaluations in 4117.0s, CA-RMSD 9.61 A
+  side chains relaxed: this run 557.88 vs native backbone 515.80 kcal/mol (at 0.58 A)

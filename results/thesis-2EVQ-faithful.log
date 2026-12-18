@@ -1,0 +1,5 @@
+2EVQ.CIF: 12 residues, amber, CPU platform -> results/thesis-2EVQ-faithful/2EVQ.CIF-seed2015-1797574113
+  sequence  KTWNPATGKWTE
+  structure CEEETTTBEEEC
+best 510.87 kcal/mol after 3760 generations, 99416318 evaluations in 5895.6s, CA-RMSD 2.30 A
+  side chains relaxed: this run 429.75 vs native backbone 633.57 kcal/mol (at 1.30 A)

@@ -1,0 +1,5 @@
+1K43.CIF: 14 residues, amber, CPU platform -> results/thesis-1K43-modern/1K43.CIF-seed2015-1797569074
+  sequence  RGKWTYNGITYEGR
+  structure CCCEEETTEEECCC
+best -794.26 kcal/mol after 1787 generations, 1363813 evaluations in 4047.7s, CA-RMSD 2.69 A
+  side chains relaxed: this run -848.56 vs native backbone -765.54 kcal/mol (at 0.29 A)

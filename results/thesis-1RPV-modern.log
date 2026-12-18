@@ -1,0 +1,5 @@
+1RPV.CIF: 17 residues, amber, CPU platform -> results/thesis-1RPV-modern/1RPV.CIF-seed2015-1797554475
+  sequence  TRQARRNRARRWRARQR
+  structure CTTHHHHHHHHHHHCCC
+best -2094.02 kcal/mol after 558 generations, 301007 evaluations in 1776.9s, CA-RMSD 2.22 A
+  side chains relaxed: this run -2130.91 vs native backbone -2092.69 kcal/mol (at 0.70 A)
