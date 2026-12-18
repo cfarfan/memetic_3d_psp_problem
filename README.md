@@ -210,9 +210,14 @@ Documented so the published results stay interpretable:
 
 ## Releases and citation
 
-`CHANGELOG.md` records what is in each release. [`CITATION.cff`](CITATION.cff) carries the citation
-metadata: this software under its own authorship, and the paper whose method it reimplements as a
-reference. [`docs/RELEASING.md`](docs/RELEASING.md) is the checklist for cutting one.
+`CHANGELOG.md` records what is in each release. [`docs/RELEASING.md`](docs/RELEASING.md) is the
+checklist for cutting one.
+
+[`CITATION.cff`](CITATION.cff) carries the citation metadata. **The preferred citation is the
+published paper**, which credits all five authors of the research the method came from - that is
+what GitHub's "Cite this repository" offers, and what should be cited when using the method. This
+software is listed separately under its own authorship, to be cited in addition only when
+referring specifically to this implementation, its measurements or its corrections.
 
 Releases carry the derived data the repository does not track - the APL tables, the benchmark
 targets and decoy sets, and the measurements with their run logs - as archives, each with a

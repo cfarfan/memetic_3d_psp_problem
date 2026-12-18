@@ -35,8 +35,11 @@ archive carries a `MANIFEST.txt` naming the commit and the command that produced
   are cited, not redistributed.
 - **The thesis document itself** — all rights reserved, not under the MIT licence.
 - **Raw PDB downloads** (`data/raw/`, ~1.2 GB). Regenerable, and RCSB is the better source.
-- **Anything naming other people as authors of this software.** They authored the paper the method
-  was published in, which `CITATION.cff` cites under `references`. That is a different claim.
+- **Anything naming other people as authors of this software.** The four co-authors of the paper
+  are credited where credit is due: `CITATION.cff` makes that paper the *preferred* citation, so
+  citing this repository cites all five of them. What must not happen is listing them as authors
+  of this reimplementation, which they did not write - crediting the research and claiming the
+  code are different things, and the file keeps them apart.
 
 ## Zenodo
 

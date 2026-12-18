@@ -1,8 +1,11 @@
 cff-version: 1.2.0
 title: "memetic-psp: a memetic algorithm for 3-D protein structure prediction"
 message: >-
-  If you use this software, please cite both the software itself and the paper
-  that published the method it reimplements.
+  This software reimplements a method published by Corrêa, Borguesan, Farfán,
+  Inostroza-Ponta and Dorn. Please cite that paper — it is the preferred
+  citation below, and is what credits the work the method itself came from. Cite
+  this software in addition only when referring specifically to this
+  implementation, its measurements or its corrections.
 type: software
 authors:
   - given-names: Camilo Javier
@@ -16,10 +19,10 @@ abstract: >-
   searching over backbone torsion angles, guided by Angle Probability Lists:
   phi/psi histograms mined from the Protein Data Bank and conditioned on each
   residue's identity and secondary structure. Originally an undergraduate
-  thesis (Universidad de Santiago de Chile, 2015), reimplemented and extended
-  with an AMBER ff14SB energy backend through OpenMM, gradient-based local
-  search in torsion space, process-level parallelism and a decoy-discrimination
-  benchmark.
+  thesis (Universidad de Santiago de Chile, 2015) forming part of the research
+  published in the preferred citation below, reimplemented and extended with an
+  AMBER ff14SB energy backend through OpenMM, gradient-based local search in
+  torsion space, process-level parallelism and a decoy-discrimination benchmark.
 keywords:
   - protein structure prediction
   - memetic algorithm
@@ -30,26 +33,33 @@ keywords:
 license: MIT
 version: 0.1.0
 # date-released is set when the tag is cut.
-references:
-  - type: article
-    title: "A Memetic Algorithm for 3-D Protein Structure Prediction Problem"
-    authors:
-      - given-names: Leonardo
-        family-names: de Lima Corrêa
-      - given-names: Bruno
-        family-names: Borguesan
-      - given-names: Camilo
-        family-names: Farfán
-      - given-names: Mario
-        family-names: Inostroza-Ponta
-      - given-names: Márcio
-        family-names: Dorn
-    journal: >-
-      IEEE/ACM Transactions on Computational Biology and Bioinformatics
-    volume: 15
-    issue: 3
-    start: 690
-    end: 704
-    year: 2018
-    doi: 10.1109/TCBB.2016.2635143
-    url: "https://ieeexplore.ieee.org/document/7765097"
+
+# The paper that published the method. Named as the preferred citation so that anyone citing this
+# repository credits all five authors of the research, not only the author of this reimplementation.
+preferred-citation:
+  type: article
+  title: "A Memetic Algorithm for 3-D Protein Structure Prediction Problem"
+  authors:
+    - given-names: Leonardo
+      family-names: de Lima Corrêa
+      affiliation: Institute of Informatics, Universidade Federal do Rio Grande do Sul
+    - given-names: Bruno
+      family-names: Borguesan
+      affiliation: Institute of Informatics, Universidade Federal do Rio Grande do Sul
+    - given-names: Camilo
+      family-names: Farfán
+      affiliation: Departamento de Ingeniería Informática, Universidad de Santiago de Chile
+    - given-names: Mario
+      family-names: Inostroza-Ponta
+      affiliation: Departamento de Ingeniería Informática, Universidad de Santiago de Chile
+    - given-names: Márcio
+      family-names: Dorn
+      affiliation: Institute of Informatics, Universidade Federal do Rio Grande do Sul
+  journal: "IEEE/ACM Transactions on Computational Biology and Bioinformatics"
+  volume: 15
+  issue: 3
+  start: 690
+  end: 704
+  year: 2018
+  doi: 10.1109/TCBB.2016.2635143
+  url: "https://ieeexplore.ieee.org/document/7765097"
