@@ -5,10 +5,11 @@
 PYROSETTA_INDEX := https://west.rosettacommons.org/pyrosetta/quarterly/release
 APL ?= data/apl/apl-2000.npz
 TARGET ?= 1L2Y
+VERSION ?= v0.1.0
 STRUCTURE ?= data/targets/$(TARGET).cif.gz
 
 .DEFAULT_GOAL := help
-.PHONY: help setup pyrosetta test lint format check watch run benchmark apl clean
+.PHONY: help setup pyrosetta test lint format check watch run benchmark apl release-assets clean
 
 help:  ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -51,6 +52,9 @@ benchmark:  ## Score a target's decoys with every backend: make benchmark TARGET
 apl:  ## Rebuild the APL tables from the PDB (slow: ~1.2 GB of downloads)
 	uv run memetic-psp cull --max-resolution 1.8 --identity 30 --limit 2000
 	uv run memetic-psp build-apl --cull-list data/cull-list.txt --out $(APL)
+
+release-assets:  ## Bundle the files to attach to a release: make release-assets VERSION=v0.1.0
+	./tools/build_release_assets.sh $(VERSION)
 
 clean:  ## Remove build artefacts, keeping data and results
 	rm -rf .pytest_cache .ruff_cache **/__pycache__

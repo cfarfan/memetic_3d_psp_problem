@@ -208,6 +208,21 @@ Documented so the published results stay interpretable:
 - `thesis/references-local/` (gitignored) is where the third-party papers used while writing are
   kept on disk. They are copyrighted and are not redistributed here.
 
+## Releases and citation
+
+`CHANGELOG.md` records what is in each release. [`CITATION.cff`](CITATION.cff) carries the citation
+metadata: this software under its own authorship, and the paper whose method it reimplements as a
+reference. [`docs/RELEASING.md`](docs/RELEASING.md) is the checklist for cutting one.
+
+Releases carry the derived data the repository does not track - the APL tables, the benchmark
+targets and decoy sets, and the measurements with their run logs - as archives, each with a
+manifest naming the commit and command that produced it. Build them with
+`make release-assets VERSION=v0.1.0`.
+
+[`paper/paper.md`](paper/paper.md) is a draft write-up of this work. Its results section is
+deliberately empty pending a multi-seed run; the single-seed numbers in `results/` are not strong
+enough to promote into it.
+
 ## Licence and scope
 
 The code is under the [MIT licence](LICENSE): `src/`, `tests/`, and the build configuration, plus
