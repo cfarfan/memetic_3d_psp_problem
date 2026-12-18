@@ -1,3 +1,8 @@
+> **Superseded by `benchmark-nocutoff.md`.** Every number here was measured with the 0.8 nm
+> cutoff, which degraded the energy landscape on six of seven targets. The enrichment metric
+> this write-up reasons from also turns out to be unusable at 200 decoys: its own sampling
+> noise is 0.08 to 0.11, larger than most differences it is asked to resolve.
+
 # Seven targets, one scoring benchmark
 
 Every thesis test protein, 200 decoys each plus the native, each scorer given the same

@@ -1,0 +1,85 @@
+=== 2EVQ 19:31:50 ===
+built 201 decoys -> data/decoys-nocutoff/2EVQ.npz
+native after preparation: 1.50 A from experiment
+# 2EVQ, 12 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.54   -0.17     18      0.45     0.85      0
+AMBER vacuum relaxed    +0.41   -0.10     49      0.25     1.48      0
+AMBER gbn2              +0.32   -0.16     30      0.30     0.85      0
+AMBER gbn2 relaxed      +0.33   -0.10     23      0.30     0.85      0
+Rosetta ref2015         -0.51   +1.88    183      0.00     3.08      0
+Rosetta ref2015 relaxed  -0.40   +1.83    183      0.00     2.37      0
+=== 2EVQ finished in 272s ===
+=== 1K43 19:36:22 ===
+built 201 decoys -> data/decoys-nocutoff/1K43.npz
+native after preparation: 2.63 A from experiment
+# 1K43, 14 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.28   -0.10    138      0.30     1.44      0
+AMBER vacuum relaxed    +0.41   -0.08    107      0.25     1.44      0
+AMBER gbn2              -0.05   -0.10     45      0.15     2.32      0
+AMBER gbn2 relaxed      +0.08   -0.08     55      0.15     1.44      0
+Rosetta ref2015         -0.61   +0.65    179      0.00     3.13      0
+Rosetta ref2015 relaxed  -0.10   -0.27     80      0.05     1.77      0
+=== 1K43 finished in 413s ===
+=== 1DEP 19:43:15 ===
+built 201 decoys -> data/decoys-nocutoff/1DEP.npz
+native after preparation: 1.83 A from experiment
+# 1DEP, 15 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.33   -0.07    150      0.35     1.27      0
+AMBER vacuum relaxed    +0.47   +0.31    196      0.30     1.27      0
+AMBER gbn2              +0.45   -0.07     94      0.00     1.69      0
+AMBER gbn2 relaxed      +0.44   -0.08    123      0.05     1.69      0
+Rosetta ref2015         -0.54   -1.30      8      0.25     1.27      0
+Rosetta ref2015 relaxed  +0.49   -0.36     48      0.05     1.69      0
+=== 1DEP finished in 457s ===
+=== 1E0Q 19:50:52 ===
+built 201 decoys -> data/decoys-nocutoff/1E0Q.npz
+native after preparation: 1.83 A from experiment
+# 1E0Q, 17 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.59   -0.10      2      0.15     1.83      0
+AMBER vacuum relaxed    +0.51   -0.17      1      0.10     1.83      0
+AMBER gbn2              +0.36   -0.10      2      0.55     1.82      0
+AMBER gbn2 relaxed      +0.43   -0.09      1      0.50     1.82      0
+Rosetta ref2015         -0.17   -0.11    113      0.05     2.15      0
+Rosetta ref2015 relaxed  +0.27   -0.21      1      0.60     1.33      0
+=== 1E0Q finished in 493s ===
+=== 1RPV 19:59:05 ===
+built 201 decoys -> data/decoys-nocutoff/1RPV.npz
+native after preparation: 0.81 A from experiment
+# 1RPV, 17 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.04   -0.13     79      0.00     2.15      0
+AMBER vacuum relaxed    +0.08   -0.10    122      0.25     1.04      0
+AMBER gbn2              +0.03   -0.13    161      0.05     1.49      0
+AMBER gbn2 relaxed      +0.00   -0.10    161      0.20     1.05      0
+Rosetta ref2015         -0.56   +0.44    141      0.00     2.00      0
+Rosetta ref2015 relaxed  +0.01   -0.10     60      0.20     1.05      0
+=== 1RPV finished in 674s ===
+=== 1L2Y 20:10:19 ===
+built 201 decoys -> data/decoys-nocutoff/1L2Y.npz
+native after preparation: 3.03 A from experiment
+# 1L2Y, 20 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.55   -0.18      6      0.15     2.70      0
+AMBER vacuum relaxed    +0.44   -0.14     31      0.15     2.70      0
+AMBER gbn2              +0.36   -0.18      3      0.35     2.15      0
+AMBER gbn2 relaxed      +0.38   -0.14     13      0.40     2.15      0
+Rosetta ref2015         -0.18   -0.41     70      0.15     2.63      0
+Rosetta ref2015 relaxed  -0.32   -0.28    132      0.05     2.70      0
+=== 1L2Y finished in 775s ===
+=== 1DV0 20:23:14 ===
+built 201 decoys -> data/decoys-nocutoff/1DV0.npz
+native after preparation: 5.91 A from experiment
+# 1DV0, 45 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            -0.07   -0.08    104      0.10     7.33      0
+AMBER vacuum relaxed    +0.00   -0.17     71      0.20     6.94      0
+AMBER gbn2              -0.18   -0.08     99      0.10     8.20      0
+AMBER gbn2 relaxed      -0.17   -0.17     91      0.10     8.20      0
+Rosetta ref2015         -0.29   -0.41    106      0.00     8.64      0
+Rosetta ref2015 relaxed  -0.37   -0.41    116      0.00    10.07      0
+=== 1DV0 finished in 4647s ===
+SWEEP2 COMPLETE 21:40:41

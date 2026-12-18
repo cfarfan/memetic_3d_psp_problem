@@ -97,6 +97,16 @@ so landed 2.6 angstroms further from the native than the arm that barely searche
 optimiser makes the prediction worse when the objective is misspecified. Full write-up in
 `results/1DV0-search.md`.
 
+**Regenerated without the cutoff, and the measure itself was the problem.** Removing the 0.8 nm
+cutoff raises the rank correlation on six of seven targets for both solvent models, by a mean
+0.17 to 0.21 - the clearest single result here, and it is about a configuration default rather
+than chemistry. The vacuum-versus-GBn2 question went through three readings (gbn2 better from
+1L2Y alone, then vacuum better on four of seven, then three-three-and-a-tie) because enrichment
+at 200 decoys has a sampling noise of 0.08 to 0.11 and was being asked to resolve differences
+smaller than that. Rank correlation, printed in the same table the whole time, separates them
+consistently and puts vacuum ahead on six of seven. Use it, and treat enrichment as decoration
+until the decoy sets are much larger. See `results/benchmark-nocutoff.md`.
+
 **Corrected, and the baseline moved.** That first 1DV0 run used the default 0.8 nm cutoff, which
 truncates the Born-radius calculation so buried atoms cannot tell they are buried; the chain
 unravelled to a radius of gyration of 18.30 A against the native's 9.16. Rerunning without it

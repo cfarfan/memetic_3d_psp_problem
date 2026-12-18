@@ -1,0 +1,8 @@
+# 2EVQ, 12 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            +0.54   -0.17     18      0.45     0.85      0
+AMBER vacuum relaxed    +0.41   -0.10     49      0.25     1.48      0
+AMBER gbn2              +0.32   -0.16     30      0.30     0.85      0
+AMBER gbn2 relaxed      +0.33   -0.10     23      0.30     0.85      0
+Rosetta ref2015         -0.51   +1.88    183      0.00     3.08      0
+Rosetta ref2015 relaxed  -0.40   +1.83    183      0.00     2.37      0

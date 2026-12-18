@@ -1,0 +1,8 @@
+# 1DV0, 45 residues, 201 structures, no cutoff
+scorer                   corr nativeZ   rank    enrich bestRMSD   fail
+AMBER vacuum            -0.07   -0.08    104      0.10     7.33      0
+AMBER vacuum relaxed    +0.00   -0.17     71      0.20     6.94      0
+AMBER gbn2              -0.18   -0.08     99      0.10     8.20      0
+AMBER gbn2 relaxed      -0.17   -0.17     91      0.10     8.20      0
+Rosetta ref2015         -0.29   -0.41    106      0.00     8.64      0
+Rosetta ref2015 relaxed  -0.37   -0.41    116      0.00    10.07      0
