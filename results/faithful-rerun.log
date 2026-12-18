@@ -1,0 +1,22 @@
+=== rerun on 5c37ed6 Compare six targets against the thesis table, with the run's own defect recorded ===
+32:    mutation_prob: float = 0.5
+33:    mutation_range: float = 0.05  # degrees added to or subtracted from a mutated angle
+=== 1RPV: 835 generations, started 09:33:09 ===
+--- 1RPV faithful2: best -1433.30 kcal/mol after 835 generations, 31275461 evaluations in 1574.5s, CA-RMSD 2.26 A
+=== 1RPV done in 1575s ===
+=== 1L2Y: 1027 generations, started 09:59:24 ===
+--- 1L2Y faithful2: best 666.66 kcal/mol after 1027 generations, 45235105 evaluations in 2268.4s, CA-RMSD 4.02 A
+=== 1L2Y done in 2270s ===
+=== 1DEP: 1414 generations, started 10:37:14 ===
+--- 1DEP faithful2: best 112.16 kcal/mol after 1414 generations, 46727965 evaluations in 2194.1s, CA-RMSD 1.52 A
+=== 1DEP done in 2195s ===
+=== 1E0Q: 1390 generations, started 11:13:49 ===
+--- 1E0Q faithful2: best 608.73 kcal/mol after 1390 generations, 52058456 evaluations in 2579.9s, CA-RMSD 3.63 A
+=== 1E0Q done in 2580s ===
+=== 1K43: 2537 generations, started 11:56:49 ===
+--- 1K43 faithful2: best 22.38 kcal/mol after 2537 generations, 78279262 evaluations in 3223.5s, CA-RMSD 3.02 A
+=== 1K43 done in 3225s ===
+=== 2EVQ: 3760 generations, started 12:50:34 ===
+--- 2EVQ faithful2: best 502.94 kcal/mol after 3760 generations, 99410212 evaluations in 3807.9s, CA-RMSD 2.27 A
+=== 2EVQ done in 3808s ===
+FAITHFUL RERUN COMPLETE 13:54:02

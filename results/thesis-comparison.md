@@ -18,6 +18,8 @@ residue is the same either way (0.025 degrees), but the distribution is not, and
 two is the published method. The arm labelled "faithful" is faithful in its refinement operator,
 its solvent and its generation count — not in its mutation. **The comparison against the thesis
 column below is weakened by exactly this much, and the "faithful" label overstates it.**
+This arm was re-run with the published parameters on 2026-12-18; see "The corrected rerun"
+at the end, which supersedes this arm's column.
 
 **2. The two arms' energies cannot be compared with each other, and neither can be compared
 with the thesis.** The faithful arm scores in vacuum and the modern arm in GBn2, so their
@@ -79,3 +81,69 @@ force field for a direction rather than guessing one 200 times.
 The thesis's runs hit `MAX_SECS = 86400` — each was a 24-hour run, several per target, two weeks
 of mainframe time in total. All six targets here, both arms, took 7 hours on one laptop. The
 faithful arm alone reproduced the thesis's own generation counts in that time.
+
+---
+
+# The corrected rerun
+
+The faithful arm re-run on `5c37ed6` with the thesis's published `mutation_prob = 0.5,
+mutation_range = 0.05`. Everything else identical: vacuum, simulated annealing, seed 2015, the
+same generation counts. 20 workers rather than 10, which changes speed and not results.
+Logs: `results/thesis-<target>-faithful2.log`.
+
+| target | thesis | faithful (transposed) | **faithful (published)** | shift | vs thesis |
+| --- | --- | --- | --- | --- | --- |
+| 1RPV | 2.15 | 2.31 | **2.26** | −0.05 | +0.11, within sd |
+| 1L2Y | 5.43 | 3.33 | **4.02** | +0.69 | −1.41, outside sd |
+| 1DEP | 1.43 | 1.74 | **1.52** | −0.22 | +0.09, within sd |
+| 1E0Q | 7.08 | 9.61 | **3.63** | **−5.98** | −3.45, outside sd |
+| 1K43 | 2.50 | 3.02 | **3.02** | 0.00 | +0.52, within sd |
+| 2EVQ | 3.58 | 2.30 | **2.27** | −0.03 | −1.31, outside sd |
+
+## What the shift column does and does not show
+
+Five targets barely moved — 0.00, 0.03, 0.05, 0.22 and 0.69 A. One moved 5.98 A.
+
+**That 1E0Q shift cannot be attributed to the parameter correction, and it would be wrong to
+report it as the correction's effect.** Changing the mutation distribution changes how much
+randomness each generation consumes, so seed 2015 no longer produces the same trajectory — the
+two 1E0Q runs are different walks, not the same walk under different parameters. The 5.98 A is
+the parameter change *and* a different trajectory, confounded, with no way to separate them from
+one run each. The same applies to 1L2Y's +0.69.
+
+What the column does show is a search whose single-run outcome is unstable on some targets by
+several angstroms. That is itself worth knowing, and it is an argument against every
+single-seed number in this file, including the ones that look favourable.
+
+## Reproduction of the thesis
+
+With the published parameters, this reimplementation lands within the thesis's own run-to-run
+standard deviation on 1RPV (+0.11), 1DEP (+0.09) and 1K43 (+0.52), and outside it on 1L2Y
+(−1.41), 2EVQ (−1.31) and 1E0Q (−3.45) — all three of those being *better* than the published
+figure. Nothing here is worse than the thesis by more than its own spread. For a
+reimplementation of a 2015 method from the text, in a different force field, that is a
+reasonable reproduction; it is not a claim that the two agree target by target.
+
+## What this costs the arm-versus-arm comparison
+
+**The modern arm has not been re-run, so it still carries the transposed parameters.** The
+table at the top of this file compares two arms that at least shared the defect; comparing the
+modern arm with this corrected faithful arm mixes parameters and is not a clean pair. Of the
+three comparisons available:
+
+- *faithful (transposed) vs modern (transposed)* — internally valid; this is where the 45-104x
+  evaluation ratio comes from, and that conclusion stands.
+- *faithful (published) vs thesis* — valid; the reproduction check above.
+- *faithful (published) vs modern (transposed)* — **not clean**. Modern wins 4 of 6 under it,
+  but the comparison mixes operators and should not be quoted.
+
+The evaluation ratio is the robust result and does not depend on which parameters were used,
+since both arms used the same ones. The accuracy comparison between refinement operators needs
+the modern arm re-run before it can be stated.
+
+## Speed
+
+The faithful arm's six targets took **4.35 h at 20 workers against 7.09 h at 10** — 1.63x, short
+of the 2x a naive reading would predict, because the population is 13 agents and part of each
+generation is serial. Evaluation counts came back within 0.1% of the first attempt at every
+target, as they should when the generation count and annealing schedule are unchanged.
