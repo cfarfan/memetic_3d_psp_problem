@@ -5,9 +5,16 @@ of every other agent's: crossover has already fixed the starting points, and poc
 touched until the update step that follows. So the step parallelises without altering the
 algorithm, unlike the 2015 PyRosetta port, which made the whole algorithm asynchronous.
 
-Because randomness is drawn per (agent, generation, purpose), a parallel run reproduces a serial
-run exactly. Threads would not help: the work is Python and OpenMM calls holding the GIL, which is
-what stopped the original port from scaling.
+Because randomness is drawn per (agent, generation, purpose), where the work happens does not
+change which numbers are drawn. Threads would not help: the work is Python and OpenMM calls
+holding the GIL, which is what stopped the original port from scaling.
+
+One caveat, measured rather than assumed: repeating a run at the same worker count reproduces it
+exactly, but changing the worker count does not. A floating-point difference around one part in
+1e8 appears and the search, being chaotic, turns it into a different trajectory within a
+generation. The cause is unresolved -- each task resets its cache, draws its own stream and
+evaluates a pure function of its angles, so this should not happen. See
+results/reproducibility.md. Compare runs only at equal worker counts until it is understood.
 """
 
 from __future__ import annotations

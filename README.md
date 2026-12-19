@@ -25,7 +25,7 @@ Under active rewrite. The 2015 code is kept for reference only and is not expect
 | Structure building and torsion driver | rewritten, tested |
 | RMSD and superposition | rewritten, tested |
 | Run harness and CLI | working; see Running below |
-| Parallel refinement across processes | working, reproduces serial exactly |
+| Parallel refinement across processes | working; reproducible at a fixed worker count, not across counts ([why](results/reproducibility.md)) |
 | Experiment sweeps and figures | not yet written |
 | Analysis and experiment harness | not yet ported |
 
@@ -148,10 +148,18 @@ starts, which for a 20-residue peptide is 46 tables and 3.8 MB rather than 7669 
 
 Parallel runs are not an approximation: each agent's local search is independent once crossover
 has fixed the starting points, randomness is drawn per (agent, generation, purpose) rather than
-from one shared stream, and the coordinate cache is reset before each agent. A parallel run
-therefore reproduces its serial counterpart bit for bit, which a test asserts. This is the
+from one shared stream, and the coordinate cache is reset before each agent. This is the
 difference from the 2015 PyRosetta port, which made the whole algorithm asynchronous and then
 could not scale anyway, because the GIL serialised it.
+
+Repeating a run **at the same worker count** reproduces it: same best energy, same evaluation
+count, same pocket bookkeeping at every generation. **Changing the worker count does not.** A
+floating-point difference of about one part in 1e8 appears and, the search being chaotic, becomes
+a different trajectory within a generation. The cause is not yet established; what has been ruled
+out, and what it does and does not affect, is in
+[`results/reproducibility.md`](results/reproducibility.md). A test asserts the serial-parallel
+equivalence over two generations, where it holds; it was wrong of this README to state it
+generally.
 
 The thesis ran between 800 and 3800 generations per protein, so a faithful single run is still a
 matter of hours.

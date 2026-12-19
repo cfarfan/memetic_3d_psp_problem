@@ -61,6 +61,11 @@ def test_parallel_refinement_reproduces_the_serial_run_exactly(target, apl_path)
     assert serial is not None and parallel is not None
     # Randomness is drawn per (agent, generation, purpose) and the coordinate cache is reset
     # before each agent, so where the work happens cannot change the answer.
+    #
+    # Scope, so this test is not read as more than it checks: two generations, four agents, two
+    # workers. It does NOT establish that a long run reproduces across different worker counts --
+    # measurement says it does not, and results/reproducibility.md records the symptom. Treat this
+    # as a check that the parallel path is wired up correctly, not as a reproducibility guarantee.
     assert serial.require_energy() == parallel.require_energy()
     assert np.array_equal(serial.angles, parallel.angles, equal_nan=True)
 

@@ -26,9 +26,9 @@ The first release of the rewrite. The 2015 thesis implementation is preserved un
 - **Gradient local search** — analytic torsion gradients projected from Cartesian forces,
   minimised with L-BFGS-B. Reaches equal or better structures than simulated annealing using
   45–104× fewer energy evaluations.
-- **Process-level parallelism** that reproduces serial results bit-for-bit, by deriving each
-  refinement's random stream from `(purpose, agent_id, generation)` rather than from a shared
-  generator.
+- **Process-level parallelism**, by deriving each refinement's random stream from
+  `(purpose, agent_id, generation)` rather than from a shared generator. Reproducible at a fixed
+  worker count; see the known gap below for what happens when the count changes.
 - **A decoy-discrimination benchmark** — rank correlation of score against distance from native,
   native Z-score, native rank and best RMSD in the top tenth, over a few hundred alternative
   conformations per target.
@@ -68,4 +68,10 @@ them are in the same directory.
 - The landscape tooling has no CLI subcommand.
 - Decoy building is serial.
 - The target set has nothing between 20 and 45 residues.
+- **Changing the worker count changes the result.** Repeating a run at the same worker count
+  reproduces it exactly, but a different count diverges: a floating-point difference of about one
+  part in 1e8 appears and the chaotic search amplifies it into a different trajectory within a
+  generation. Thread non-determinism, the coordinate cache, result ordering and the random
+  streams have each been ruled out; the cause is unresolved. Compare runs only at equal worker
+  counts. `results/reproducibility.md` has the measurements.
 - Rights over `legacy/` are not settled; see the licence section of the README.
