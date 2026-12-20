@@ -1,0 +1,6 @@
+1E0Q.CIF: 17 residues, amber, CPU platform -> results/multiseed/1E0Q-modern-s2015/1E0Q.CIF-seed2015-1797636124
+  sequence  MQIFVKTLDGKTITLEV
+  structure CCEEEEETTTEEEEECC
+best -504.78 kcal/mol after 1390 generations, 1641291 evaluations in 6719.5s, CA-RMSD 1.76 A
+  fully relaxed: this run -607.26 vs native -591.78 kcal/mol (at 0.66 A) - this run lower
+  backbone frozen: this run -576.03 vs native -536.10 kcal/mol (at 0.58 A) - not comparable, the native backbone is unminimised

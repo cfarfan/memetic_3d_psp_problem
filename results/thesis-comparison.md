@@ -1,3 +1,8 @@
+> **Superseded by [`multiseed.md`](multiseed.md).** Five seeds per arm per target contradict two
+> of this file's conclusions: the gradient arm's per-target wins do not survive error bars (only the
+> pooled effect does), and the faithful arm is *worse* than the thesis on three targets rather than
+> reproducing it. Kept unedited so the single-seed reading stays visible next to what replaced it.
+
 # Six targets against the 2015 thesis table
 
 One run per arm per target, seed 2015, on a 22-core laptop. Launched 2026-12-17 21:41,

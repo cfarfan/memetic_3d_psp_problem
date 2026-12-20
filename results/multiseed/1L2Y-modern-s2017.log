@@ -1,0 +1,6 @@
+1L2Y.CIF: 20 residues, amber, CPU platform -> results/multiseed/1L2Y-modern-s2017/1L2Y.CIF-seed2017-1797688227
+  sequence  NLYIQWLKDGGPSSGRPPPS
+  structure CHHHHHHHTTGGGGTCCCCC
+best -492.98 kcal/mol after 1027 generations, 1112174 evaluations in 4571.0s, CA-RMSD 2.89 A
+  fully relaxed: this run -636.39 vs native -628.03 kcal/mol (at 2.38 A) - this run lower
+  backbone frozen: this run -577.00 vs native -319.50 kcal/mol (at 2.15 A) - not comparable, the native backbone is unminimised

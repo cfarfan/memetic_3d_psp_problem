@@ -1,0 +1,135 @@
+=== multiseed on 5c37ed6 Compare six targets against the thesis table, with the run's own defect recorded ===
+32:    mutation_prob: float = 0.5
+33:    mutation_range: float = 0.05  # degrees added to or subtracted from a mutated angle
+=== started 2026-12-18 17:04:18 ===
+########## SEED 2015 pass, started 2026-12-18 17:04:18 ##########
+=== 1RPV seed 2015: 835 generations, started 17:04:18 ===
+--- 1RPV s2015 faithful (rc=0): best -1431.62 kcal/mol after 835 generations, 31239930 evaluations in 3085.9s, CA-RMSD 2.29 A
+--- 1RPV s2015 modern   (rc=0): best -2094.02 kcal/mol after 835 generations, 499762 evaluations in 2843.7s, CA-RMSD 2.22 A
+=== 1RPV s2015 done in 3087s ===
+=== 1L2Y seed 2015: 1027 generations, started 17:55:45 ===
+--- 1L2Y s2015 faithful (rc=0): best 665.96 kcal/mol after 1027 generations, 45207226 evaluations in 4342.1s, CA-RMSD 4.16 A
+--- 1L2Y s2015 modern   (rc=0): best -491.73 kcal/mol after 1027 generations, 1022989 evaluations in 4702.0s, CA-RMSD 3.42 A
+=== 1L2Y s2015 done in 4715s ===
+=== 1DEP seed 2015: 1414 generations, started 19:14:20 ===
+--- 1DEP s2015 faithful (rc=0): best 113.20 kcal/mol after 1414 generations, 46694627 evaluations in 4062.2s, CA-RMSD 1.51 A
+--- 1DEP s2015 modern   (rc=0): best -798.98 kcal/mol after 1414 generations, 886641 evaluations in 3506.0s, CA-RMSD 1.69 A
+=== 1DEP s2015 done in 4063s ===
+=== 1E0Q seed 2015: 1390 generations, started 20:22:03 ===
+--- 1E0Q s2015 faithful (rc=0): best 618.30 kcal/mol after 1390 generations, 52043946 evaluations in 4778.2s, CA-RMSD 3.85 A
+--- 1E0Q s2015 modern   (rc=0): best -504.78 kcal/mol after 1390 generations, 1641291 evaluations in 6719.5s, CA-RMSD 1.76 A
+=== 1E0Q s2015 done in 6731s ===
+=== 1K43 seed 2015: 2537 generations, started 22:14:14 ===
+--- 1K43 s2015 faithful (rc=0): best 25.35 kcal/mol after 2537 generations, 78182354 evaluations in 5989.8s, CA-RMSD 2.95 A
+--- 1K43 s2015 modern   (rc=0): best -794.26 kcal/mol after 2537 generations, 2075169 evaluations in 6357.0s, CA-RMSD 2.69 A
+=== 1K43 s2015 done in 6364s ===
+=== 2EVQ seed 2015: 3760 generations, started 00:00:18 ===
+--- 2EVQ s2015 faithful (rc=0): best 503.76 kcal/mol after 3760 generations, 99431616 evaluations in 6403.5s, CA-RMSD 2.23 A
+--- 2EVQ s2015 modern   (rc=0): best -320.93 kcal/mol after 3760 generations, 2752756 evaluations in 5910.1s, CA-RMSD 2.42 A
+=== 2EVQ s2015 done in 6404s ===
+########## SEED 2015 pass complete 2026-12-19 01:47:02 ##########
+########## SEED 2016 pass, started 2026-12-19 01:47:02 ##########
+=== 1RPV seed 2016: 835 generations, started 01:47:02 ===
+--- 1RPV s2016 faithful (rc=0): best -1424.84 kcal/mol after 835 generations, 31274307 evaluations in 2858.8s, CA-RMSD 2.80 A
+--- 1RPV s2016 modern   (rc=0): best -2094.02 kcal/mol after 835 generations, 500969 evaluations in 2671.0s, CA-RMSD 2.23 A
+=== 1RPV s2016 done in 2860s ===
+=== 1L2Y seed 2016: 1027 generations, started 02:34:42 ===
+--- 1L2Y s2016 faithful (rc=0): best 662.17 kcal/mol after 1027 generations, 45233015 evaluations in 3831.3s, CA-RMSD 4.22 A
+--- 1L2Y s2016 modern   (rc=0): best -494.91 kcal/mol after 1027 generations, 1337122 evaluations in 5442.3s, CA-RMSD 3.49 A
+=== 1L2Y s2016 done in 5455s ===
+=== 1DEP seed 2016: 1414 generations, started 04:05:37 ===
+--- 1DEP s2016 faithful (rc=0): best 110.99 kcal/mol after 1414 generations, 46737227 evaluations in 3664.6s, CA-RMSD 1.58 A
+--- 1DEP s2016 modern   (rc=0): best -798.98 kcal/mol after 1414 generations, 896748 evaluations in 3253.6s, CA-RMSD 1.69 A
+=== 1DEP s2016 done in 3665s ===
+=== 1E0Q seed 2016: 1390 generations, started 05:06:42 ===
+--- 1E0Q s2016 faithful (rc=0): best 634.89 kcal/mol after 1390 generations, 52028139 evaluations in 4387.8s, CA-RMSD 2.37 A
+--- 1E0Q s2016 modern   (rc=0): best -504.78 kcal/mol after 1390 generations, 1620660 evaluations in 5798.0s, CA-RMSD 1.76 A
+=== 1E0Q s2016 done in 5809s ===
+=== 1K43 seed 2016: 2537 generations, started 06:43:31 ===
+--- 1K43 s2016 faithful (rc=0): best 95.05 kcal/mol after 2537 generations, 78257804 evaluations in 5545.7s, CA-RMSD 4.28 A
+--- 1K43 s2016 modern   (rc=0): best -794.64 kcal/mol after 2537 generations, 2007560 evaluations in 5718.2s, CA-RMSD 2.65 A
+=== 1K43 s2016 done in 5726s ===
+=== 2EVQ seed 2016: 3760 generations, started 08:18:57 ===
+--- 2EVQ s2016 faithful (rc=0): best 532.46 kcal/mol after 3760 generations, 99406675 evaluations in 6246.3s, CA-RMSD 2.48 A
+--- 2EVQ s2016 modern   (rc=0): best -320.93 kcal/mol after 3760 generations, 2759892 evaluations in 5743.6s, CA-RMSD 2.42 A
+=== 2EVQ s2016 done in 6247s ===
+########## SEED 2016 pass complete 2026-12-19 10:03:04 ##########
+########## SEED 2017 pass, started 2026-12-19 10:03:04 ##########
+=== 1RPV seed 2017: 835 generations, started 10:03:04 ===
+--- 1RPV s2017 faithful (rc=0): best -1418.58 kcal/mol after 835 generations, 31272296 evaluations in 2841.7s, CA-RMSD 2.68 A
+--- 1RPV s2017 modern   (rc=0): best -2094.82 kcal/mol after 835 generations, 495832 evaluations in 2649.8s, CA-RMSD 1.88 A
+=== 1RPV s2017 done in 2842s ===
+=== 1L2Y seed 2017: 1027 generations, started 10:50:26 ===
+--- 1L2Y s2017 faithful (rc=0): best 675.04 kcal/mol after 1027 generations, 45236699 evaluations in 3979.0s, CA-RMSD 5.85 A
+--- 1L2Y s2017 modern   (rc=0): best -492.98 kcal/mol after 1027 generations, 1112174 evaluations in 4571.0s, CA-RMSD 2.89 A
+=== 1L2Y s2017 done in 4584s ===
+=== 1DEP seed 2017: 1414 generations, started 12:06:50 ===
+--- 1DEP s2017 faithful (rc=0): best 104.19 kcal/mol after 1414 generations, 46736008 evaluations in 3674.8s, CA-RMSD 1.77 A
+--- 1DEP s2017 modern   (rc=0): best -798.98 kcal/mol after 1414 generations, 891023 evaluations in 3254.7s, CA-RMSD 1.69 A
+=== 1DEP s2017 done in 3676s ===
+=== 1E0Q seed 2017: 1390 generations, started 13:08:06 ===
+--- 1E0Q s2017 faithful (rc=0): best 640.45 kcal/mol after 1390 generations, 52052940 evaluations in 4386.2s, CA-RMSD 8.21 A
+--- 1E0Q s2017 modern   (rc=0): best -495.92 kcal/mol after 1390 generations, 1265633 evaluations in 5218.0s, CA-RMSD 3.54 A
+=== 1E0Q s2017 done in 5228s ===
+=== 1K43 seed 2017: 2537 generations, started 14:35:14 ===
+--- 1K43 s2017 faithful (rc=0): best 67.58 kcal/mol after 2537 generations, 78211818 evaluations in 5777.5s, CA-RMSD 4.11 A
+--- 1K43 s2017 modern   (rc=0): best -789.17 kcal/mol after 2537 generations, 2192201 evaluations in 6498.0s, CA-RMSD 2.86 A
+=== 1K43 s2017 done in 6504s ===
+=== 2EVQ seed 2017: 3760 generations, started 16:23:38 ===
+--- 2EVQ s2017 faithful (rc=0): best 519.50 kcal/mol after 3760 generations, 99475980 evaluations in 6896.6s, CA-RMSD 2.61 A
+--- 2EVQ s2017 modern   (rc=0): best -320.93 kcal/mol after 3760 generations, 2794971 evaluations in 6249.9s, CA-RMSD 2.42 A
+=== 2EVQ s2017 done in 6898s ===
+########## SEED 2017 pass complete 2026-12-19 18:18:36 ##########
+########## SEED 2018 pass, started 2026-12-19 18:18:36 ##########
+=== 1RPV seed 2018: 835 generations, started 18:18:36 ===
+--- 1RPV s2018 faithful (rc=0): best -1420.28 kcal/mol after 835 generations, 31255199 evaluations in 3000.9s, CA-RMSD 2.06 A
+--- 1RPV s2018 modern   (rc=0): best -2094.02 kcal/mol after 835 generations, 489915 evaluations in 2770.5s, CA-RMSD 2.22 A
+=== 1RPV s2018 done in 3001s ===
+=== 1L2Y seed 2018: 1027 generations, started 19:08:37 ===
+--- 1L2Y s2018 faithful (rc=0): best 669.02 kcal/mol after 1027 generations, 45199704 evaluations in 4452.0s, CA-RMSD 3.20 A
+--- 1L2Y s2018 modern   (rc=0): best -485.43 kcal/mol after 1027 generations, 1123677 evaluations in 4991.5s, CA-RMSD 2.58 A
+=== 1L2Y s2018 done in 5007s ===
+=== 1DEP seed 2018: 1414 generations, started 20:32:04 ===
+--- 1DEP s2018 faithful (rc=0): best 109.35 kcal/mol after 1414 generations, 46735583 evaluations in 3959.2s, CA-RMSD 1.73 A
+--- 1DEP s2018 modern   (rc=0): best -798.98 kcal/mol after 1414 generations, 884491 evaluations in 3429.1s, CA-RMSD 1.69 A
+=== 1DEP s2018 done in 3960s ===
+=== 1E0Q seed 2018: 1390 generations, started 21:38:04 ===
+--- 1E0Q s2018 faithful (rc=0): best 633.46 kcal/mol after 1390 generations, 51982409 evaluations in 4483.7s, CA-RMSD 4.71 A
+--- 1E0Q s2018 modern   (rc=0): best -502.96 kcal/mol after 1390 generations, 1735601 evaluations in 6648.2s, CA-RMSD 2.17 A
+=== 1E0Q s2018 done in 6659s ===
+=== 1K43 seed 2018: 2537 generations, started 23:29:03 ===
+--- 1K43 s2018 faithful (rc=0): best 72.74 kcal/mol after 2537 generations, 78230910 evaluations in 5531.6s, CA-RMSD 5.92 A
+--- 1K43 s2018 modern   (rc=0): best -789.98 kcal/mol after 2537 generations, 1759110 evaluations in 5466.7s, CA-RMSD 4.19 A
+=== 1K43 s2018 done in 5532s ===
+=== 2EVQ seed 2018: 3760 generations, started 01:01:15 ===
+--- 2EVQ s2018 faithful (rc=0): best 518.82 kcal/mol after 3760 generations, 99429197 evaluations in 6408.0s, CA-RMSD 2.43 A
+--- 2EVQ s2018 modern   (rc=0): best -320.93 kcal/mol after 3760 generations, 2746977 evaluations in 5850.3s, CA-RMSD 2.42 A
+=== 2EVQ s2018 done in 6409s ===
+########## SEED 2018 pass complete 2026-12-20 02:48:04 ##########
+########## SEED 2019 pass, started 2026-12-20 02:48:04 ##########
+=== 1RPV seed 2019: 835 generations, started 02:48:04 ===
+--- 1RPV s2019 faithful (rc=0): best -1430.56 kcal/mol after 835 generations, 31255067 evaluations in 2669.7s, CA-RMSD 3.00 A
+--- 1RPV s2019 modern   (rc=0): best -2094.02 kcal/mol after 835 generations, 478244 evaluations in 2457.8s, CA-RMSD 2.22 A
+=== 1RPV s2019 done in 2671s ===
+=== 1L2Y seed 2019: 1027 generations, started 03:32:35 ===
+--- 1L2Y s2019 faithful (rc=0): best 658.90 kcal/mol after 1027 generations, 45216386 evaluations in 3836.9s, CA-RMSD 2.05 A
+--- 1L2Y s2019 modern   (rc=0): best -490.90 kcal/mol after 1027 generations, 1085707 evaluations in 4312.2s, CA-RMSD 2.91 A
+=== 1L2Y s2019 done in 4327s ===
+=== 1DEP seed 2019: 1414 generations, started 04:44:42 ===
+--- 1DEP s2019 faithful (rc=0): best 104.89 kcal/mol after 1414 generations, 46705024 evaluations in 3457.4s, CA-RMSD 1.78 A
+--- 1DEP s2019 modern   (rc=0): best -798.98 kcal/mol after 1414 generations, 877370 evaluations in 3039.4s, CA-RMSD 1.69 A
+=== 1DEP s2019 done in 3458s ===
+=== 1E0Q seed 2019: 1390 generations, started 05:42:20 ===
+--- 1E0Q s2019 faithful (rc=0): best 636.66 kcal/mol after 1390 generations, 51989015 evaluations in 3900.5s, CA-RMSD 11.48 A
+--- 1E0Q s2019 modern   (rc=0): best -506.31 kcal/mol after 1390 generations, 1735920 evaluations in 6065.9s, CA-RMSD 1.90 A
+=== 1E0Q s2019 done in 6077s ===
+=== 1K43 seed 2019: 2537 generations, started 07:23:37 ===
+--- 1K43 s2019 faithful (rc=0): best 62.95 kcal/mol after 2537 generations, 78219383 evaluations in 5116.2s, CA-RMSD 3.45 A
+--- 1K43 s2019 modern   (rc=0): best -788.74 kcal/mol after 2537 generations, 1778603 evaluations in 5052.0s, CA-RMSD 3.58 A
+=== 1K43 s2019 done in 5117s ===
+=== 2EVQ seed 2019: 3760 generations, started 08:48:54 ===
+--- 2EVQ s2019 faithful (rc=0): best 517.86 kcal/mol after 3760 generations, 99382716 evaluations in 6001.7s, CA-RMSD 1.62 A
+--- 2EVQ s2019 modern   (rc=0): best -320.93 kcal/mol after 3760 generations, 2757077 evaluations in 5623.1s, CA-RMSD 2.42 A
+=== 2EVQ s2019 done in 6002s ===
+########## SEED 2019 pass complete 2026-12-20 10:28:56 ##########
+MULTISEED COMPLETE 2026-12-20 10:28:56

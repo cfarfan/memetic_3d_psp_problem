@@ -1,0 +1,6 @@
+1K43.CIF: 14 residues, amber, CPU platform -> results/multiseed/1K43-modern-s2019/1K43.CIF-seed2019-1797762217
+  sequence  RGKWTYNGITYEGR
+  structure CCCEEETTEEECCC
+best -788.74 kcal/mol after 2537 generations, 1778603 evaluations in 5052.0s, CA-RMSD 3.58 A
+  fully relaxed: this run -864.38 vs native -849.52 kcal/mol (at 0.80 A) - this run lower
+  backbone frozen: this run -842.12 vs native -765.54 kcal/mol (at 0.29 A) - not comparable, the native backbone is unminimised

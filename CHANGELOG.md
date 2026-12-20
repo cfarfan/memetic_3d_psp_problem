@@ -47,9 +47,15 @@ Every table is in `results/`, with the run logs behind it. Three findings worth 
   solvent models, and took 1DV0's best prediction from 14.31 Å to 7.82 Å.
 - **Speed.** The 2015 runs took about two weeks of university mainframe time. The same six
   targets, at the same generation counts, now take 4–7 hours on one laptop.
-- **Reproduction.** With the thesis's published parameters the rewrite lands inside the thesis's
-  own run-to-run spread on three of six targets and outside it on three — all three of those
-  better than published, none worse by more than that spread.
+- **Reproduction is partial.** Over five seeds per target, the faithful arm is worse than the
+  published mean by more than the combined spread on three of six targets, indistinguishable on
+  three, and better on none. An earlier single-seed run suggested a clean reproduction; it did not
+  survive replication.
+- **Gradient refinement makes the search repeatable.** Run-to-run variance falls several-fold
+  against simulated annealing — to zero on two targets, where five different trajectories converge
+  on the same structure — and about 1 Å of accuracy comes with it across the target set as a whole
+  (p ≈ 0.011 pooled over 30 paired runs), though no single target reaches significance at five
+  seeds.
 
 ### Corrections recorded rather than erased
 

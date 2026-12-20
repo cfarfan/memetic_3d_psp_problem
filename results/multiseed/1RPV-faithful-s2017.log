@@ -1,0 +1,6 @@
+1RPV.CIF: 17 residues, amber, CPU platform -> results/multiseed/1RPV-faithful-s2017/1RPV.CIF-seed2017-1797685384
+  sequence  TRQARRNRARRWRARQR
+  structure CTTHHHHHHHHHHHCCC
+best -1418.58 kcal/mol after 835 generations, 31272296 evaluations in 2841.7s, CA-RMSD 2.68 A
+  fully relaxed: this run -1526.94 vs native -1529.57 kcal/mol (at 0.83 A) - native lower
+  backbone frozen: this run -1488.49 vs native -1448.45 kcal/mol (at 0.70 A) - not comparable, the native backbone is unminimised

@@ -1,0 +1,6 @@
+1DEP.CIF: 15 residues, amber, CPU platform -> results/multiseed/1DEP-modern-s2016/1DEP.CIF-seed2016-1797663937
+  sequence  RSPDFRKAFKRLLCF
+  structure CCHHHHHHHHHHHHC
+best -798.98 kcal/mol after 1414 generations, 896748 evaluations in 3253.6s, CA-RMSD 1.69 A
+  fully relaxed: this run -896.83 vs native -899.20 kcal/mol (at 0.50 A) - native lower
+  backbone frozen: this run -864.40 vs native -853.15 kcal/mol (at 0.69 A) - not comparable, the native backbone is unminimised
