@@ -198,6 +198,31 @@ def test_relaxation_does_not_disturb_the_search_context(target):
     )
 
 
+def test_reset_cache_clears_openmm_s_own_state_too(target):
+    """After a reset the context must carry nothing over from the last evaluation.
+
+    What this pins: ``reset_cache`` used to clear only this module's coordinate cache, while the
+    OpenMM ``Context`` kept working structures tied to the positions it last saw. An agent
+    refined after another agent in the same worker process then evaluated identical coordinates
+    and got an energy differing in its eighth significant figure -- about one task in sixteen on
+    a twelve-residue target, which is what stopped two runs at different worker counts from
+    matching, since the worker count decides which agent follows which.
+
+    Five residues is too compact for the effect itself to appear, so this checks the mechanism
+    rather than the symptom: nothing of the previous evaluation may survive the reset.
+    """
+    energy = OpenMMEnergy(target)
+    energy(extended(len(target)))
+    assert energy._cached_coords is not None
+
+    energy.reset_cache()
+
+    positions = energy.context.getState(getPositions=True).getPositions(asNumpy=True)._value
+    assert np.array_equal(positions, np.zeros_like(positions))
+    assert energy._cached_coords is None
+    assert energy._since_rebuild == 0
+
+
 def test_torsion_gradients_match_finite_differences(target):
     energy = OpenMMEnergy(target, energy_ceiling=None)
     conformation = extended(len(target))

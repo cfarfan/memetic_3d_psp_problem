@@ -27,8 +27,9 @@ The first release of the rewrite. The 2015 thesis implementation is preserved un
   minimised with L-BFGS-B. Reaches equal or better structures than simulated annealing using
   45–104× fewer energy evaluations.
 - **Process-level parallelism**, by deriving each refinement's random stream from
-  `(purpose, agent_id, generation)` rather than from a shared generator. Reproducible at a fixed
-  worker count; see the known gap below for what happens when the count changes.
+  `(purpose, agent_id, generation)` rather than from a shared generator. Reproducible whatever the
+  worker count, once `reset_cache` was made to clear OpenMM's context state as well as this
+  package's own (see the corrections below).
 - **A decoy-discrimination benchmark** — rank correlation of score against distance from native,
   native Z-score, native rank and best RMSD in the top tenth, over a few hundred alternative
   conformations per target.
@@ -67,6 +68,13 @@ whose sampling noise exceeded the differences it was asked to resolve, and a com
 against a stale checkout with two search parameters transposed. The measurements that replaced
 them are in the same directory.
 
+A fifth was carried in this changelog itself. `reset_cache` was documented as making a parallel
+run reproduce a serial one exactly; measurement showed runs at different worker counts diverging,
+and that was recorded here as an unresolved known gap. It has since been traced and fixed: the
+reset cleared this package's coordinate cache but not the OpenMM context's own state, so an agent
+inherited it from whichever agent preceded it in the same worker process. The claim is now true
+rather than retracted, and `results/reproducibility.md` records both halves.
+
 ### Known gaps
 
 - `discriminate_prepared` is implemented but not wired into the `benchmark` subcommand, so Rosetta
@@ -74,10 +82,4 @@ them are in the same directory.
 - The landscape tooling has no CLI subcommand.
 - Decoy building is serial.
 - The target set has nothing between 20 and 45 residues.
-- **Changing the worker count changes the result.** Repeating a run at the same worker count
-  reproduces it exactly, but a different count diverges: a floating-point difference of about one
-  part in 1e8 appears and the chaotic search amplifies it into a different trajectory within a
-  generation. Thread non-determinism, the coordinate cache, result ordering and the random
-  streams have each been ruled out; the cause is unresolved. Compare runs only at equal worker
-  counts. `results/reproducibility.md` has the measurements.
 - Rights over `legacy/` are not settled; see the licence section of the README.

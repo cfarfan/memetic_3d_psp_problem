@@ -25,7 +25,7 @@ Under active rewrite. The 2015 code is kept for reference only and is not expect
 | Structure building and torsion driver | rewritten, tested |
 | RMSD and superposition | rewritten, tested |
 | Run harness and CLI | working; see Running below |
-| Parallel refinement across processes | working; reproducible at a fixed worker count, not across counts ([why](results/reproducibility.md)) |
+| Parallel refinement across processes | working; reproducible across worker counts ([how that was fixed](results/reproducibility.md)) |
 | Experiment sweeps and figures | not yet written |
 | Analysis and experiment harness | not yet ported |
 
@@ -152,14 +152,15 @@ from one shared stream, and the coordinate cache is reset before each agent. Thi
 difference from the 2015 PyRosetta port, which made the whole algorithm asynchronous and then
 could not scale anyway, because the GIL serialised it.
 
-Repeating a run **at the same worker count** reproduces it: same best energy, same evaluation
-count, same pocket bookkeeping at every generation. **Changing the worker count does not.** A
-floating-point difference of about one part in 1e8 appears and, the search being chaotic, becomes
-a different trajectory within a generation. The cause is not yet established; what has been ruled
-out, and what it does and does not affect, is in
-[`results/reproducibility.md`](results/reproducibility.md). A test asserts the serial-parallel
-equivalence over two generations, where it holds; it was wrong of this README to state it
-generally.
+Repeating a run reproduces it, at the same worker count or a different one: same best energy,
+same evaluation count, same pocket bookkeeping at every generation. That took a fix. Changing the
+worker count used to change the answer, because resetting the coordinate cache between agents left
+OpenMM's own context state untouched, and an agent inherited it from whichever agent happened to
+precede it in the same worker process. Identical coordinates then scored differently in the eighth
+significant figure -- about one evaluation in sixteen -- and a chaotic search turns that into a
+different trajectory. `reset_cache` now reinitialises the context as well, at a cost of 0.13% of a
+refinement task. [`results/reproducibility.md`](results/reproducibility.md) has the measurements,
+the isolated reproducer and what is still not established.
 
 The thesis ran between 800 and 3800 generations per protein, so a faithful single run is still a
 matter of hours.

@@ -249,16 +249,26 @@ class OpenMMEnergy:
         return float(energy), positions
 
     def reset_cache(self) -> None:
-        """Drop the incremental coordinate cache, so the next evaluation rebuilds from scratch.
+        """Forget everything the last evaluation left behind, here and inside OpenMM.
 
-        Incremental rotations accumulate a drift of order 1e-14 nm, enough to change an energy in
-        its last digits and so to flip a simulated-annealing acceptance. Resetting between agents
-        means each agent starts from identical coordinates whether it is refined in this process
-        or in a worker, which is what makes a parallel run reproduce a serial one exactly.
+        Two kinds of state have to go. Ours is the incremental coordinate cache: incremental
+        rotations accumulate a drift of order 1e-14 nm, enough to change an energy in its last
+        digits and so to flip a simulated-annealing acceptance.
+
+        OpenMM's is inside the ``Context``, which keeps its own working structures keyed to the
+        positions it last saw and refreshes them only when atoms have moved far enough. Carried
+        over from whichever conformation was evaluated before, they leave the same coordinates
+        with a different energy in the eighth significant figure -- measured at about one task in
+        sixteen, and enough for a chaotic search to take a different path. Because which agent
+        precedes which in a worker process depends on the number of workers, that was what stopped
+        runs at different worker counts from matching. Reinitialising costs 1.4 ms against the
+        second or so a refinement task then spends evaluating, and is what makes an agent's
+        refinement a function of its own starting point alone.
         """
         self._cached_coords = None
         self._cached_angles = None
         self._since_rebuild = 0
+        self.context.reinitialize(preserveState=False)
 
     def coordinates(self, conformation: Conformation) -> np.ndarray:
         """The Cartesian coordinates, in nanometres, for a conformation.
@@ -351,9 +361,13 @@ class OpenMMEnergy:
 
         self.context.setPositions(self.coordinates(conformation))
         LocalEnergyMinimizer.minimize(self.context, maxIterations=max_iterations)
-        self.reset_cache()  # atoms are off the torsion grid now
         state = self.context.getState(getEnergy=True, getPositions=True)
         self._report.evaluations += 1
+        # Read the minimised state before resetting: the reset now reinitialises the context,
+        # which discards the very positions the minimiser just produced. The reset is for the
+        # evaluations that follow, which must not reuse a cache the minimiser has invalidated --
+        # it moved atoms off the torsion grid the cache describes.
+        self.reset_cache()
         return (
             state.getPotentialEnergy()._value / KJ_PER_KCAL,
             state.getPositions(asNumpy=True)._value,
@@ -370,10 +384,10 @@ class OpenMMEnergy:
 
         self.context.setPositions(self.coordinates(conformation))
         LocalEnergyMinimizer.minimize(self.context, maxIterations=max_iterations)
-        # The minimiser moved atoms off the torsion grid, so the cache no longer describes the
-        # context; force a rebuild before the next evaluation.
-        self._cached_coords = None
-        self._cached_angles = None
         state = self.context.getState(getEnergy=True)
         self._report.evaluations += 1
+        # Read first, then reset: the minimiser moved atoms off the torsion grid, so neither the
+        # cache nor what the context now holds describes the conformation any more. Clearing both
+        # keeps the next evaluation from inheriting either.
+        self.reset_cache()
         return float(state.getPotentialEnergy().value_in_unit(unit.kilocalorie_per_mole))

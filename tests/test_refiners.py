@@ -63,11 +63,35 @@ def test_parallel_refinement_reproduces_the_serial_run_exactly(target, apl_path)
     # before each agent, so where the work happens cannot change the answer.
     #
     # Scope, so this test is not read as more than it checks: two generations, four agents, two
-    # workers. It does NOT establish that a long run reproduces across different worker counts --
-    # measurement says it does not, and results/reproducibility.md records the symptom. Treat this
-    # as a check that the parallel path is wired up correctly, not as a reproducibility guarantee.
+    # workers, on a five-residue target. It checks that the parallel path is wired up correctly.
+    # Reproducing across worker counts was a real bug, fixed in reset_cache and pinned by
+    # test_reset_cache_clears_openmm_s_own_state_too; five residues are too compact to show that
+    # effect, so this test would pass either way and is not what guards it.
     assert serial.require_energy() == parallel.require_energy()
     assert np.array_equal(serial.angles, parallel.angles, equal_nan=True)
+
+
+def test_two_worker_counts_give_the_same_run(target, apl_path):
+    library = load_library(apl_path, min_observations=10)
+
+    results = []
+    for workers in (2, 3):
+        with ProcessRefiner(
+            worker_spec_from(target, load_library(apl_path, 10)), workers=workers
+        ) as refiner:
+            results.append(
+                MemeticSearch(
+                    target, library, OpenMMEnergy(target), config(), refiner=refiner
+                ).run()
+            )
+
+    first, second = results
+    assert first is not None and second is not None
+    # The worker count decides which agent is refined after which in a given process. Nothing
+    # about an agent's refinement may depend on that, which is what reset_cache now guarantees
+    # by clearing OpenMM's context state along with the coordinate cache.
+    assert first.require_energy() == second.require_energy()
+    assert np.array_equal(first.angles, second.angles, equal_nan=True)
 
 
 def test_worker_evaluations_are_counted_in_the_run_total(target, apl_path):

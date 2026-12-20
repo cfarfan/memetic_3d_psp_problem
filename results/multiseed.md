@@ -129,9 +129,12 @@ original, so some gap is expected - but it is a gap, and calling it a reproducti
 
 - **Five seeds is few.** Three targets sit just below the significance threshold; a sixth to tenth
   seed could move them either way. The pooled result is the one to lean on.
-- **The spread is not purely seed variation.** A seed does not fully determine a run: worker count
-  changes the result for reasons not yet understood (`results/reproducibility.md`). All 30 runs used
-  10 workers and are mutually comparable, but the sd columns mix seed variation with that effect.
+- ~~**The spread is not purely seed variation.**~~ **Withdrawn; the sd columns are seed variation.**
+  This bullet said a seed did not fully determine a run, because worker count changed the result.
+  The cause was found afterwards and fixed (`results/reproducibility.md`): at a fixed worker count
+  a run always did reproduce exactly, so seed to result was already a deterministic mapping and
+  these columns measure the seed alone. All 30 runs used 10 workers. They will not reproduce bit
+  for bit against the fixed code, so a rerun should be expected to shift slightly.
 - **The thesis's sample size is unknown**, so these comparisons use its published sd as given
   rather than a proper two-sample test.
 - **None of this is about absolute quality.** 2-3 Å on a 12-20 residue peptide is not a competitive

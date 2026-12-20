@@ -9,12 +9,13 @@ Because randomness is drawn per (agent, generation, purpose), where the work hap
 change which numbers are drawn. Threads would not help: the work is Python and OpenMM calls
 holding the GIL, which is what stopped the original port from scaling.
 
-One caveat, measured rather than assumed: repeating a run at the same worker count reproduces it
-exactly, but changing the worker count does not. A floating-point difference around one part in
-1e8 appears and the search, being chaotic, turns it into a different trajectory within a
-generation. The cause is unresolved -- each task resets its cache, draws its own stream and
-evaluates a pure function of its angles, so this should not happen. See
-results/reproducibility.md. Compare runs only at equal worker counts until it is understood.
+A run reproduces at any worker count, which took a fix rather than being free. The task a worker
+runs is a pure function of its payload only because ``reset_cache`` now clears OpenMM's context
+state as well as the coordinate cache; before that an agent inherited whatever the agent before it
+in the same process had left in the context, identical coordinates scored differently in the
+eighth significant figure, and the chaotic search turned that into another trajectory. Since the
+worker count decides which agent follows which, runs at different counts disagreed.
+results/reproducibility.md has the reproducer and the measurements.
 """
 
 from __future__ import annotations
