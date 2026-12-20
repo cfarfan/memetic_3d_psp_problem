@@ -32,7 +32,7 @@ keywords:
   - OpenMM
 license: MIT
 version: 0.1.0
-# date-released is set when the tag is cut.
+date-released: "2026-12-20"
 
 # The paper that published the method. Named as the preferred citation so that anyone citing this
 # repository credits all five authors of the research, not only the author of this reimplementation.

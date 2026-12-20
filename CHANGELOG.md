@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0 — unreleased
+## v0.1.0 — 2026-12-20
 
 The first release of the rewrite. The 2015 thesis implementation is preserved unchanged in
 `legacy/`; everything under `src/` was written from the published method.
